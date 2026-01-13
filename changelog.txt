@@ -1,0 +1,106 @@
+Log 14/10/2025
+- env runs good.
+- train all classes except mosquito.
+- U2 + N for unknown test.
+
+- dataloader + preprocessing done.
+- next: model hyperparameters + FocalLoss + optimizer ADAM + one-cycle schedule
+- to PL ig.
+
+Log 15/10/2025
+- PL, dataloader, losses addressed and fixed
+- git set up
+- PL still have warnings for OneCycleLR. Check.
+
+Log 16/10/2025
+- training with ADAM and default FocalLoss's gamma seems to result in gradient exploding / vanishing.
+- replace ADAM to Ranger, FocalLoss to MosLoss with same config. 
+- lr=0.01 may cause problem? idk.
+
+Log 17/10/2025
+- Initial run for Xception: val f1 = 0.91.
+- Working on Openmax.
+
+Log 19/10/2025
+- Done with JHU for now.
+- Results are interesting: 16 known classes got good performances, but 
+4 genus classes and mosquito class did not;
+- specifications:
+    - FocalLoss gamma=0
+    - OneCycleLR
+    - Ranger optimizer
+    - OpenMax threshold=0.1, alpha_rank=10, tailsize=20
+
+
+Log 21/10/2025
+- To karim: convert pipeline to torch. (Done)
+- plans to keep the same specifications
+
+Log 25/10/2025:
+- working on clip (source, HCA) with base open_clip
+- currently done with CLIPCLassifier, PL version next.
+
+Log 28/10/2025:
+- CLIP runs failed. gradient vanishing/exploding problem.
+- will change config to HCA's.
+
+Log 29/10/2025:
+- HCA's also resulted in the same probelm.
+- Perform checks.
+
+Log 30/10/2025:
+- Uncomment a line in albumentation train and test in preprocessing.py, works like magic.
+- Do try to sync stuff, investigate why that line is the cause, and revert the files back to original.
+
+Log 5/11/2025:
+- Swin B run with specifications a bit weird.
+- Good metric during training around 20th epochs (91% val f1) but plateau 80% later on (?)
+- Running Openmax and Karim.
+
+Log 13/11/2025:
+- new JHU data partitioning: 
+# 532 Unknown samples of unpopular genera: 
+#   uranotaenia sapphirina,
+#   mansonia titillans,
+#   coquilletidia perturbans,
+#   orthopodomyia signifera,
+#   culiseta_spp: incidens, inornata, melanura
+#   deinocerites_spp: cuba-1, cancer
+
+- train models.
+- ADD: line 298 in dataloader to fix for 'mosquito' label numbered 20 instead of 16.
+
+Log 16/11/2025:
+- Update results for 3 models on new JHU data partitioning.
+
+Log 29/11/2025.
+- mosalert need alpha_rank < 4.
+- Xception seems that it can get much better results if trained longer.
+- Update Xception and CLIP for mosalert
+
+Log 4/12/2025
+- Update Swin mosalert.
+
+Log 22/12/2025
+- start working on wing dataset.
+- currently fixing the preprocessing pipeline
+
+Log 31/12/2025:
+- preprocessing pipeline done: 
+    - rembg.remove(img) -> segmentation (should be run and stored separately)
+    - run img_seg thru preprocessing pipeline -> done
+
+-WIP: 
+    - custom head for models
+    - create grid for testing minimum threshold (80? 100?) for U
+    - dissect JHU data for data partitioning for K, U, N 
+    - cv 4:1:1 train:val:test
+    - Do 192x384 works for CNN, Swin, CLIP ViT?
+
+- Done: 
+    - 192x384:
+        - works by default for CNN
+        - for ViT-B/16: patch_size = 16 -> 192 % 16==0 -> works
+        - for Swin: H, W divisible by patch_size -> works
+        - CLIP ViT: since backbone is ViT-B/16 -> works
+    
