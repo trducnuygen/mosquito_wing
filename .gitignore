@@ -3,6 +3,8 @@ data/
 data/*
 data_nobg/
 data_nobg/*
+wing/
+wing/*
 lightning_logs/
 lightning_logs/*
 checkpoints/

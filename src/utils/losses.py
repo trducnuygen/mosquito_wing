@@ -30,10 +30,17 @@ class MosLoss(nn.Module):
             if self.config.genus:
                 raise NotImplementedError
             else:
-                temp = torch.zeros((targets.shape[0], self.config.num_species.sum()),
-                             device=targets.device)
-                temp.scatter_(1, targets.view(-1, 1), 1)
-                targets = temp
+                # Check if targets are already one-hot encoded
+                if targets.dim() > 1 and targets.shape[1] > 1:
+                    # Already one-hot, use as-is
+                    pass
+                else:
+                    # Convert to one-hot
+                    temp = torch.zeros((targets.shape[0], self.config.num_species),
+                                        device=targets.device)
+                    temp.scatter_(1, targets.view(-1, 1), 1)
+                    targets = temp
+                    
         loss = self.losses[0](inputs, targets)*self.mag_scale[0]
         # print("l0:", loss)
         for i in range(1, len(self.losses)):

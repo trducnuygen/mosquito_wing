@@ -36,6 +36,9 @@ class XceptionLightningModule(pl.LightningModule):
     def training_step(self, batch, batch_idx):
         inputs, labels = batch
         outputs = self(inputs)
+        if labels.dim() > 1 and labels.shape[1] > 1:
+            labels = labels.argmax(dim=1)
+
         loss = self.criterion(outputs, labels)
         preds = outputs.argmax(dim=1)
         
@@ -55,6 +58,9 @@ class XceptionLightningModule(pl.LightningModule):
     def validation_step(self, batch, batch_idx):
         inputs, labels = batch
         outputs = self(inputs)
+        if labels.dim() > 1 and labels.shape[1] > 1:
+            labels = labels.argmax(dim=1)
+
         loss = self.criterion(outputs, labels)
         preds = outputs.argmax(dim=1)
 

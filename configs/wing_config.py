@@ -4,10 +4,11 @@ import os
 import cv2
 from easydict import EasyDict
 config = EasyDict()
-FOLD=0
+FOLD=2
+
 config.fold = FOLD
-config.model_name = "swin_b"  # xception / swin_b / clip
-config.exp_name = f'karim/{config.model_name}/fold{FOLD}'
+config.model_name = "xception"  # xception / swin_b / clip
+config.exp_name = f'wing/{config.model_name}/fold{FOLD}'
 config.desc = "closed classification"
 config.pretrained = True
 config.preload_data = False	
