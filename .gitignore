@@ -18,6 +18,7 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+mos_dataset_processed.npy
 
 # Ignore logs and checkpoints
 logs/

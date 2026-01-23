@@ -4,16 +4,18 @@ import os
 import cv2
 from easydict import EasyDict
 config = EasyDict()
-FOLD=2
+FOLD=0
 
 config.fold = FOLD
-config.model_name = "xception"  # xception / swin_b / clip
+# config.model_name = "xception"  # xception / swin_b / clip
+config.model_name = "swin_b"  # xception / swin_b / clip
+# config.model_name = "clip"  # xception / swin_b / clip
 config.exp_name = f'wing/{config.model_name}/fold{FOLD}'
 config.desc = "closed classification"
 config.pretrained = True
 config.preload_data = False	
 config.fp16 = False
-config.num_workers = 4
+# config.num_workers = 4
 config.fastai_data = False
 config.one_hot_labels = False
 if config.fastai_data:
@@ -21,7 +23,7 @@ if config.fastai_data:
 config.debug = False
 # config.debug = True     ; config.reduce_dataset = False
 
-config.data_path = '.\\data_nobg\\'  # <-- add this to the front of each image path in the csv
+config.data_path = '.\\wing\\'  # <-- add this to the front of each image path in the csv
 
 
 
@@ -52,11 +54,11 @@ elif config.model_name == 'swin_b':
     config.warmup_lr = 5e-7
     config.weight_decay = 0.05
     config.sched_type = "cosine"
-    config.batch_size = 8
-    config.epochs = 150
+    config.batch_size = 32
+    config.epochs = 100
     config.warmup_epochs = 20
     config.min_lr = 5e-6
-    config.n_iters_per_epoch = 7627 # number of training samples / batch size
+    config.n_iters_per_epoch = 9722 / config.batch_size # number of training samples / batch size
 
 elif config.model_name == 'clip':
     config.imsize = 224

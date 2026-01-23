@@ -76,12 +76,18 @@ class OpenMaxClassifier:
         print(np.unique(y_true))
         y_true_bin = get_bin_labels(y_true)
         print(y_true_bin)
-        roc = compute_roc(y_true_bin, prob_u)
-        roc_thresh = roc['thresholds']
+        # for ROC curve
+        # roc = compute_roc(y_true_bin, prob_u)
+        # curve_thresh = roc['thresholds']
+        # best_idx = np.argmax(roc['tpr'] - roc['fpr']) # youden's j statistic
 
-        best_idx = np.argmax(roc['tpr'] - roc['fpr'])
+        # PR curve
+        pr = compute_pr(y_true_bin, prob_u)
+        curve_thresh = pr['thresholds']
+        best_idx = np.argmax(pr['f1']) # maximising F1 score
+        
         if self.threshold is None:
-            best_thresh = roc_thresh[best_idx] # could be a factor for low acc
+            best_thresh = curve_thresh[best_idx] # could be a factor for low acc
         else:
             best_thresh = self.threshold
         self.best_thresh = best_thresh
