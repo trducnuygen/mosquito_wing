@@ -118,3 +118,13 @@ def extract_labels(dataloader):
     
     all_labels = np.concatenate(labels_list)
     return all_labels
+
+def extract_labels_bin(dataloader):
+    labels_list = []
+    
+    for _, labels in dataloader:
+        bin_labels = get_bin_labels(labels.numpy())
+        labels_list.append(bin_labels)
+    
+    all_labels = np.concatenate(labels_list)
+    return all_labels

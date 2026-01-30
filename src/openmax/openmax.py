@@ -77,20 +77,29 @@ class OpenMaxClassifier:
         y_true_bin = get_bin_labels(y_true)
         print(y_true_bin)
         # for ROC curve
-        # roc = compute_roc(y_true_bin, prob_u)
+        roc = compute_roc(y_true_bin, prob_u)
+        self.roc_results = roc
         # curve_thresh = roc['thresholds']
         # best_idx = np.argmax(roc['tpr'] - roc['fpr']) # youden's j statistic
 
         # PR curve
         pr = compute_pr(y_true_bin, prob_u)
+        self.pr_curve = pr
         curve_thresh = pr['thresholds']
+        print(f"PR thresholds: {curve_thresh}")
+        print(f"PR precision: {pr['precision']}")
+        print(f"PR recall: {pr['recall']}")
+        print(f"PR f1: {pr['f1']}")
         best_idx = np.argmax(pr['f1']) # maximising F1 score
         
         if self.threshold is None:
             best_thresh = curve_thresh[best_idx] # could be a factor for low acc
         else:
+            # best_thresh = curve_thresh[best_idx]
             best_thresh = self.threshold
         self.best_thresh = best_thresh
+        self.curve_thresh = curve_thresh[best_idx]
+        print(f"Best threshold: {best_thresh:.4f}")
         return openmax, best_thresh
 
     def predict(self, dl):
@@ -100,6 +109,17 @@ class OpenMaxClassifier:
 
         for scores in openmax:
             temp = get_openmax_predict_int(scores, thresh)
+            y_pred.append(temp)
+
+        y_pred = np.asarray(y_pred)
+        return y_pred
+
+    def predict_binary(self, dl):
+        y_pred = []
+        openmax, thresh = self.compute(dl)
+
+        for scores in openmax:
+            temp = get_openmax_predict_bin(scores, thresh)
             y_pred.append(temp)
 
         y_pred = np.asarray(y_pred)

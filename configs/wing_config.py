@@ -8,8 +8,8 @@ FOLD=0
 
 config.fold = FOLD
 # config.model_name = "xception"  # xception / swin_b / clip
-config.model_name = "swin_b"  # xception / swin_b / clip
-# config.model_name = "clip"  # xception / swin_b / clip
+# config.model_name = "swin_b"  # xception / swin_b / clip
+config.model_name = "clip"  # xception / swin_b / clip
 config.exp_name = f'wing/{config.model_name}/fold{FOLD}'
 config.desc = "closed classification"
 config.pretrained = True
@@ -62,15 +62,15 @@ elif config.model_name == 'swin_b':
 
 elif config.model_name == 'clip':
     config.imsize = 224
-    config.optimizer = "ranger"
-    config.lr = 1e-2
+    config.optimizer = "AdamW"
+    config.lr = 5e-5
     config.lr_finetune = 1e-4
     config.weight_decay = 1e-2
     config.alpha = 0.99
     config.mom = 0.9 # Momentum
     config.eps = 1e-6
     # config.sched_type = "one_cycle" 
-    config.batch_size = 4
+    config.batch_size = 32
     config.epochs = 15 
 
 

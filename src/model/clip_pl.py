@@ -123,7 +123,11 @@ class CLIPLightningModule(pl.LightningModule):
 
     # Configs
     def configure_optimizers(self):
-        optimizer = torch.optim.AdamW(self.model.get_learnable_params(), lr=1e-5, weight_decay=0.01)
+        # LLRD
+        optimizer = torch.optim.AdamW(build_llrd_params(
+            self.model,
+            base_lr=self.config.lr,
+            layer_decay=0.75), weight_decay=0.01)
         # scheduler for transformers
             # Scheduler for transformers (linear warmup + decay)
         scheduler = get_linear_schedule_with_warmup(
@@ -157,4 +161,60 @@ class CLIPLightningModule(pl.LightningModule):
 
         # Then clip gradients if needed
         torch.nn.utils.clip_grad_norm_(parameters, max_norm=1.0)
+
+def get_vit_layer_id(name: str, num_blocks: int = 24) -> int:
+    if "transformer.resblocks" in name:
+        return int(name.split("transformer.resblocks.")[1].split(".")[0]) + 1
+    elif "ln_post" in name:
+        return num_blocks + 1
+    else:
+        return 0
+
+def no_weight_decay(name: str, param) -> bool:
+    if param.ndim == 1:
+        return True
+    if name.endswith(".bias"):
+        return True
+    if "ln" in name.lower():
+        return True
+    return False
+
+
+def build_llrd_params(
+    model,
+    base_lr=5e-5,
+    layer_decay=0.75,
+    head_lr=3e-4,
+    weight_decay=0.01,
+    head_weight_decay=1e-4,
+):
+    param_groups = []
+    num_blocks = 24
+    max_layer_id = num_blocks + 1
+
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+
+        # Head
+        if name.startswith("label"):
+            param_groups.append({
+                "params": param,
+                "lr": head_lr,
+                "weight_decay": 0.0 if no_weight_decay(name, param) else head_weight_decay,
+            })
+            continue
+
+        # Backbone
+        layer_id = get_vit_layer_id(name, num_blocks)
+        scale = layer_decay ** (max_layer_id - layer_id)
+        lr = base_lr * scale
+
+        param_groups.append({
+            "params": param,
+            "lr": lr,
+            "weight_decay": 0.0 if no_weight_decay(name, param) else weight_decay,
+        })
+
+    return param_groups
 
