@@ -4,7 +4,7 @@ import os
 import cv2
 from easydict import EasyDict
 config = EasyDict()
-FOLD=0
+FOLD=2
 
 config.fold = FOLD
 # config.model_name = "xception"  # xception / swin_b / clip
@@ -30,15 +30,15 @@ config.data_path = '.\\wing\\'  # <-- add this to the front of each image path i
 config.loss_dict = {"FocalLoss": {'weight': 1.0, 'mag_scale': 1.0, 'gamma': 0}}
 
 if config.model_name == 'xception':
-    config.optimizer = "ranger"
-    config.lr = 1e-2
+    config.optimizer = "AdamW"
+    config.lr = 1e-3
     config.lr_finetune = 1e-4
-    config.weight_decay = 1e-2
+    config.weight_decay = 5e-4
     config.alpha = 0.99
     config.mom = 0.9 # Momentum
     config.eps = 1e-6
     config.sched_type = "one_cycle" # LR schedule type (one_cycle/flat_and_anneal)
-    config.batch_size = 4
+    config.batch_size = 32
     config.epochs = 60
     config.imsize = 299
 

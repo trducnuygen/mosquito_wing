@@ -58,7 +58,7 @@ def get_int_labels(labels):
 
 def get_bin_labels(labels):
     # unk = 1, k=0
-    labels = np.where(labels >= N_CLASS - 1, 1, 0)
+    labels = np.where(labels > N_CLASS - 1, 1, 0)
     return labels
 
 

@@ -296,3 +296,129 @@ def recalibrate_scores(weibull_model, activation_vector, alpha_rank, labels):
 
     openmax_prob, prob_u = compute_openmax_probability(openmax_scores, openmax_scores_u)
     return openmax_prob, prob_u
+
+
+class OpenMaxModel:
+    def __init__(self, model, train_dl, 
+                 fold: str,
+                 n_class: int,
+                 alpha_rank: int = 4,
+                 tailsize: int = 20, device: str = "cuda:0",
+                 threshold: float = 0.1
+                 ):
+        '''maybe tailsize = n_class be good, or not.
+        model_name: 'xception' or 'clip'
+        model_path: path to the trained model checkpoint
+        config: config object for the model
+        '''
+
+        self.net = model
+            
+        self.dev = torch.device('cuda:0')
+        self.fold = fold
+        self.n_class = n_class
+        self.alpha_rank = alpha_rank
+        self.tailsize = tailsize
+        self.labels = range(self.n_class)
+        self.best_thresh = 0.0
+        self.threshold = threshold
+        self.net.to(self.dev)
+
+        # fitting weibull
+        print("Fitting weibull models...")
+        create_model(self.net, train_dl, self.fold, self.labels, self.tailsize)
+
+    def compute(self, dl):
+        openmax = []
+        prob_u = []
+        y_true = []
+
+        with torch.no_grad():
+            for data in dl:
+                x = data[0].to(self.dev)
+                y = data[1].cpu().numpy()
+                out = self.net(x).cpu().numpy()
+
+                for logits, label in zip(out, y):
+                    temp_openmax, temp_prob_u = compute_openmax(
+                        logits, self.fold, self.alpha_rank, self.labels)
+                    openmax.append(temp_openmax)
+                    prob_u.append(temp_prob_u)
+                    y_true.append(label)
+        
+        
+        openmax = np.asarray(openmax)
+        prob_u = np.asarray(prob_u)
+        y_true = np.asarray(y_true)
+        print(np.unique(y_true))
+        y_true_bin = get_bin_labels(y_true)
+        print(y_true_bin)
+        # for ROC curve
+        roc = compute_roc(y_true_bin, prob_u)
+        self.roc_results = roc
+        # curve_thresh = roc['thresholds']
+        # best_idx = np.argmax(roc['tpr'] - roc['fpr']) # youden's j statistic
+
+        # PR curve
+        pr = compute_pr(y_true_bin, prob_u)
+        self.pr_curve = pr
+        curve_thresh = pr['thresholds']
+        print(f"PR thresholds: {curve_thresh}")
+        print(f"PR precision: {pr['precision']}")
+        print(f"PR recall: {pr['recall']}")
+        print(f"PR f1: {pr['f1']}")
+        best_idx = np.argmax(pr['f1']) # maximising F1 score
+        
+        if self.threshold is None:
+            best_thresh = curve_thresh[best_idx] # could be a factor for low acc
+        else:
+            # best_thresh = curve_thresh[best_idx]
+            best_thresh = self.threshold
+        self.best_thresh = best_thresh
+        self.curve_thresh = curve_thresh[best_idx]
+        print(f"Best threshold: {best_thresh:.4f}")
+        return openmax, best_thresh
+
+    def predict(self, dl):
+        y_pred = []
+        openmax, thresh = self.compute(dl)
+        
+
+        for scores in openmax:
+            temp = get_openmax_predict_int(scores, thresh)
+            y_pred.append(temp)
+
+        y_pred = np.asarray(y_pred)
+        return y_pred
+
+    def predict_binary(self, dl):
+        y_pred = []
+        openmax, thresh = self.compute(dl)
+
+        for scores in openmax:
+            temp = get_openmax_predict_bin(scores, thresh)
+            y_pred.append(temp)
+
+        y_pred = np.asarray(y_pred)
+        return y_pred
+    
+    def predict_single(self, x, threshold=0.5):
+        with torch.no_grad():
+            x = x.to(self.dev)
+            out = self.net(x).cpu().detach().numpy().reshape(-1)
+            
+            openmax, _ = compute_openmax(out, self.fold, self.alpha_rank, self.labels)
+            if threshold is None:
+                y_pred = get_openmax_predict_int(openmax, self.best_thresh)
+            else:
+                y_pred = get_openmax_predict_int(openmax, threshold) 
+        return y_pred
+
+
+    def predict_om_prob(self, x):
+        with torch.no_grad():
+            x = x.to(self.dev)
+            out = self.net(x).cpu().detach().numpy().reshape(-1)            
+                    
+            openmax, _ = compute_openmax(out, self.fold, self.alpha_rank, self.labels)
+        return openmax

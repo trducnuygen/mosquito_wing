@@ -104,3 +104,12 @@ Log 31/12/2025:
         - for Swin: H, W divisible by patch_size -> works
         - CLIP ViT: since backbone is ViT-B/16 -> works
     
+Log 04/02/2026
+- Tune different stuff for xception
+    - set 1: rectangle images + fix pipeline
+    - set 2: bs=32, optim=AdamW, sched_type="one_cycle", weight_decay=5e-4
+    - set 3: config.sched_type = "cosine".
+
+Log 15/02/2026
+- Run the upper preprocessing for EfficientNet
+- the lower for Xception
