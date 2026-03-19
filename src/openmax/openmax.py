@@ -132,10 +132,27 @@ class OpenMaxClassifier:
             
             openmax, _ = compute_openmax(out, self.fold, self.alpha_rank, self.labels)
             if threshold is None:
-                y_pred = get_openmax_predict_int(openmax, self.best_thresh)
+                y_pred = get_openmax_predict_int(openmax, self.curve_thresh)
             else:
                 y_pred = get_openmax_predict_int(openmax, threshold) 
-        return y_pred
+        return y_pred, openmax
+    
+    def predict_batch(self, x_batch, threshold=0.1):
+        y_pred_batch = []
+        openmax_batch = []
+        with torch.no_grad():
+            x_batch = x_batch.to(self.dev)
+            out_batch = self.net(x_batch).cpu().detach().numpy()
+            
+            for out in out_batch:
+                openmax, _ = compute_openmax(out, self.fold, self.alpha_rank, self.labels)
+                y_pred = get_openmax_predict_int(openmax, threshold) if threshold is not None else get_openmax_predict_int(openmax, self.curve_thresh)
+                y_pred_batch.append(y_pred)
+                openmax_batch.append(openmax)
+
+        y_pred_batch = np.asarray(y_pred_batch)
+        openmax_batch = np.asarray(openmax_batch)
+        return y_pred_batch, openmax_batch
 
 
     def predict_om_prob(self, x):
@@ -413,7 +430,23 @@ class OpenMaxModel:
             else:
                 y_pred = get_openmax_predict_int(openmax, threshold) 
         return y_pred
+    
+    def predict_batch(self, x_batch, threshold=0.1):
+        y_pred_batch = []
+        openmax_batch = []
+        with torch.no_grad():
+            x_batch = x_batch.to(self.dev)
+            out_batch = self.net(x_batch).cpu().detach().numpy()
+            
+            for out in out_batch:
+                openmax, _ = compute_openmax(out, self.fold, self.alpha_rank, self.labels)
+                y_pred = get_openmax_predict_int(openmax, threshold) if threshold is not None else get_openmax_predict_int(openmax, self.curve_thresh)
+                y_pred_batch.append(y_pred)
+                openmax_batch.append(openmax)
 
+        y_pred_batch = np.asarray(y_pred_batch)
+        openmax_batch = np.asarray(openmax_batch)
+        return y_pred_batch, openmax_batch
 
     def predict_om_prob(self, x):
         with torch.no_grad():
