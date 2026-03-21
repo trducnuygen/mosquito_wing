@@ -1,4 +1,4 @@
-Log March fifteen_twenty twenty six:
+Log 15/3/2026:
 
 _for tune_openmax ot ipynb:
 	_sadly_ the openmax model object was initiated without best threshold< so all results are currently on thresh zero dot one

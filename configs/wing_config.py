@@ -4,11 +4,11 @@ import os
 import cv2
 from easydict import EasyDict
 config = EasyDict()
-FOLD=4
+# FOLD=4
 #FOLD=0
-#FOLD=1
-#FOLD=2
-#FOLD= 3
+# FOLD=1
+# FOLD=2
+FOLD=3
 config.fold = FOLD
 config.model_name = "xception"  # xception / swin_b / clip
 # config.model_name = "swin_b"  # xception / swin_b / clip
