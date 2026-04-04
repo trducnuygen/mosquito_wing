@@ -24,7 +24,7 @@ class SWINLightningModule(pl.LightningModule):
 
         self.model = create_model('swin_base_patch4_window7_224', 
                                   num_classes=num_classes, 
-                                  pretrained=True).to(device)
+                                  pretrained=True)
         self.num_classes = num_classes
         self.config = config
         if loss_func == 'mosloss':

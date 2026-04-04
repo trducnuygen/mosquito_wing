@@ -1,9 +1,4 @@
-Log 15/3/2026:
 
-_for tune_openmax ot ipynb:
-	_sadly_ the openmax model object was initiated without best threshold< so all results are currently on thresh zero dot one
-	_ we will see to fix this>>>
-	_ also delete the old Weibull models for fold three and four>> those are the error
 
 
 Log 14/10/2025
@@ -126,3 +121,52 @@ Log 1/3/2026:
 - drop CLIP
 - focus on everything for Swin, Xception, and EfficientNet
 - done all tune, test, o-test in tune_openmax.ipynb
+
+Log 15/3/2026:
+
+- for tune_openmax ot ipynb:
+	- sadly, the openmax model object was initiated without best threshold, so all results are currently on thresh 0.1
+	- we will see to fix this.
+	- also delete the old Weibull models for fold 3 and 4, those are the error.
+
+- fixed pt3.
+
+Log 3/4/2026:
+- clean up repo.
+    - delete files: 
+        - clip_openmax.ipynb
+        - clip_wing.ipynb
+        - jhu_0spp_clip.ipynb
+        - jhu_0spp_swin.ipynb
+        - jhu_0spp_xception_om.ipynb
+        - jhu_0spp_xception.ipynb 
+        - karim_clip.ipynb
+        - karim_openmax.ipynb
+        - karim_swin.ipynb
+        - sample.ipynb
+        - swin_openmax.ipynb
+        - Test_model.ipynb
+        - test_openmax.ipynb
+        - test_stuff.py
+        - train_clip.ipynb
+        - train_swin.ipynb
+        - train_xception.ipynb
+        - wing_openmax.ipynb
+        - wing_test.ipynb
+        - xception_wing copy.ipynb
+        - configs.py
+        - cnn_wing.ipynb
+    - what was the later half of swin_wing?
+        - similarly for tune_openmax. It kinda replicate the score
+        - deleted.
+    - cl3an up xc3ption_wing:
+        - Xception is to be square image. Used prep_data.get_dataloaders
+        - EfficientNet is rectangle. Used prep_data_efficientNet.get_dataloaders
+        - xception_wing should be used for closed-set testing CNN
+        - tuning hyperparameters for OpenMax first in tune_openmax
+    - tune_openmax:
+        - tune + closed + open-set test Swin
+        - tune + open-set for CNN + EfficientNet
+
+- DINOv2 fine-tuning scheme
+- remove self.model.to(device) for pl files.

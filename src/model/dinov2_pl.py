@@ -4,21 +4,43 @@ import numpy as np
 import torch
 from torch import nn
 import pytorch_lightning as pl
-from .clip import CLIPClassifier
+from transformers import AutoModel
 from ..utils.losses import MosLoss
 from ..utils.ranger import Ranger
-from transformers import get_linear_schedule_with_warmup
+from transformers import get_cosine_schedule_with_warmup
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-class CLIPLightningModule(pl.LightningModule):
+
+# freeze backbone parameters except last N transformer blocks
+# partial fine-tuning strategy inspired by https://arxiv.org/abs/2211.13227 (DINOv2 paper) 
+def freeze_backbone(model, unfreeze_last_n=2):
+    for p in model.backbone.parameters():
+        p.requires_grad = False
+
+    # unfreeze last N transformer blocks
+    layers = model.backbone.encoder.layer
+    for layer in layers[-unfreeze_last_n:]:
+        for p in layer.parameters():
+            p.requires_grad = True
+
+
+class DinoClassifier(nn.Module):
+    def __init__(self, num_classes):
+        super().__init__()
+        self.backbone = AutoModel.from_pretrained("facebook/dinov2-base")
+        hidden_dim = self.backbone.config.hidden_size
+
+        self.head = nn.Linear(hidden_dim, num_classes)
+
+    def forward(self, x):
+        out = self.backbone(x)
+        cls = out.last_hidden_state[:, 0]  # CLS token
+        return self.head(cls)
+
+
+class DINOv2LightningModule(pl.LightningModule):
     def __init__(self, config, 
-                 dataset: str = "datacomp_xl_s13b_b90k",
-                 model_name: str = "ViT-L-14",
-                 head_version: int = 7,
-                 hd_lr: float = 3e-4,
-                 hd_wd: float = 1e-5,
                  loss_func: str = 'ce',
-                 warm_up_steps: int = 2000,
-                 max_steps: int = 12400,
                  ):
         super().__init__()
         self.save_hyperparameters()
@@ -26,24 +48,16 @@ class CLIPLightningModule(pl.LightningModule):
             num_classes = int(np.array(config.num_species).sum())
         except Exception:
             num_classes = int(config.num_species)
+        self.model = DinoClassifier(num_classes=num_classes)
+        freeze_backbone(self.model, unfreeze_last_n=2)
 
-        self.model = CLIPClassifier(n_classes=num_classes,
-                                    model_name=model_name,
-                                    data=dataset,
-                                    head_version=head_version,
-                                    hd_lr=hd_lr,
-                                    hd_wd=hd_wd)
         self.num_classes = num_classes
         self.config = config
         if loss_func == 'mosloss':
             self.criterion = MosLoss(self.config) # gamma can be an issue.
         elif loss_func == 'ce':
-            self.criterion = nn.CrossEntropyLoss()
-        
-        if max_steps is not None:
-            self.max_steps = max_steps
-        
-        self.warm_up_steps = warm_up_steps
+            self.criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
+    
 
         # F1 metrics
         self.train_f1 = MulticlassF1Score(num_classes=self.num_classes, average='macro')
@@ -63,6 +77,7 @@ class CLIPLightningModule(pl.LightningModule):
         inputs, labels = batch
         outputs = self(inputs)
 
+        # If labels are one-hot encoded, convert to indices
         if labels.dim() > 1 and labels.shape[1] > 1:
             labels = labels.argmax(dim=1)
 
@@ -86,6 +101,8 @@ class CLIPLightningModule(pl.LightningModule):
     def validation_step(self, batch, batch_idx):
         inputs, labels = batch
         outputs = self(inputs)
+
+        # If labels are one-hot encoded, convert to indices
         if labels.dim() > 1 and labels.shape[1] > 1:
             labels = labels.argmax(dim=1)
 
@@ -94,7 +111,7 @@ class CLIPLightningModule(pl.LightningModule):
 
         self.val_f1.update(preds, labels)
         self.log("val_loss_step", loss, on_step=False, prog_bar=True, logger=False)
-        self.log("val_f1", self.val_f1(preds, labels), on_step=False, prog_bar=True, logger=False) # will see if still error.
+        self.log("val_f1", self.val_f1.compute(), on_step=False, prog_bar=True, logger=False) # will see if still error.
         return loss
 
     def on_validation_epoch_end(self):
@@ -123,29 +140,27 @@ class CLIPLightningModule(pl.LightningModule):
 
     # Configs
     def configure_optimizers(self):
-        # LLRD
-        optimizer = torch.optim.AdamW(build_llrd_params(
-            self.model,
-            base_lr=self.config.lr,
-            layer_decay=0.75), weight_decay=0.01)
-        # scheduler for transformers
-            # Scheduler for transformers (linear warmup + decay)
-        scheduler = get_linear_schedule_with_warmup(
+        optimizer = torch.optim.AdamW([
+            {"params": self.model.backbone.parameters(), "lr": self.config.lr_backbone},
+            {"params": self.model.head.parameters(), "lr": self.config.lr_head},
+        ], weight_decay=self.config.weight_decay)
+
+        total_steps = self.trainer.estimated_stepping_batches
+        warmup_steps = int(self.config.warmup_ratio * total_steps)
+
+        scheduler = get_cosine_schedule_with_warmup(
             optimizer,
-            num_warmup_steps=self.warm_up_steps,
-            num_training_steps=self.max_steps
+            num_warmup_steps=warmup_steps,
+            num_training_steps=total_steps
         )
 
         return {
             "optimizer": optimizer,
             "lr_scheduler": {
                 "scheduler": scheduler,
-                "interval": "step",        # step the scheduler every training step
-                "frequency": 1,            # how often to update
-                "name": "linear_warmup",   # optional: for logging
-            },
+                "interval": "step",
+            }
         }
-
 
     def on_epoch_end(self):
         opt = self.optimizers(use_pl_optimizer=True)
@@ -162,59 +177,5 @@ class CLIPLightningModule(pl.LightningModule):
         # Then clip gradients if needed
         torch.nn.utils.clip_grad_norm_(parameters, max_norm=1.0)
 
-def get_vit_layer_id(name: str, num_blocks: int = 24) -> int:
-    if "transformer.resblocks" in name:
-        return int(name.split("transformer.resblocks.")[1].split(".")[0]) + 1
-    elif "ln_post" in name:
-        return num_blocks + 1
-    else:
-        return 0
 
-def no_weight_decay(name: str, param) -> bool:
-    if param.ndim == 1:
-        return True
-    if name.endswith(".bias"):
-        return True
-    if "ln" in name.lower():
-        return True
-    return False
-
-
-def build_llrd_params(
-    model,
-    base_lr=5e-5,
-    layer_decay=0.75,
-    head_lr=3e-4,
-    weight_decay=0.01,
-    head_weight_decay=1e-4,
-):
-    param_groups = []
-    num_blocks = 24
-    max_layer_id = num_blocks + 1
-
-    for name, param in model.named_parameters():
-        if not param.requires_grad:
-            continue
-
-        # Head
-        if name.startswith("label"):
-            param_groups.append({
-                "params": param,
-                "lr": head_lr,
-                "weight_decay": 0.0 if no_weight_decay(name, param) else head_weight_decay,
-            })
-            continue
-
-        # Backbone
-        layer_id = get_vit_layer_id(name, num_blocks)
-        scale = layer_decay ** (max_layer_id - layer_id)
-        lr = base_lr * scale
-
-        param_groups.append({
-            "params": param,
-            "lr": lr,
-            "weight_decay": 0.0 if no_weight_decay(name, param) else weight_decay,
-        })
-
-    return param_groups
-
+#----------------------------

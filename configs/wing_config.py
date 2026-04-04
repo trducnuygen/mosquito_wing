@@ -5,14 +5,15 @@ import cv2
 from easydict import EasyDict
 config = EasyDict()
 # FOLD=4
-#FOLD=0
+FOLD=0
 # FOLD=1
 # FOLD=2
-FOLD=3
+# FOLD=3
 config.fold = FOLD
-config.model_name = "xception"  # xception / swin_b / clip
+# config.model_name = "xception"  # xception / swin_b / clip
 # config.model_name = "swin_b"  # xception / swin_b / clip
 # config.model_name = "clip"  # xception / swin_b / clip
+config.model_name = "dinov2"  # xception / swin_b / clip / dinov2
 config.exp_name = f'wing/{config.model_name}/fold{FOLD}'
 config.desc = "closed classification"
 config.pretrained = True
@@ -63,19 +64,22 @@ elif config.model_name == 'swin_b':
     config.min_lr = 5e-6
     config.n_iters_per_epoch = 9722 / config.batch_size # number of training samples / batch size
 
-elif config.model_name == 'clip':
-    config.imsize = 224
-    config.optimizer = "AdamW"
-    config.lr = 5e-5
-    config.lr_finetune = 1e-4
-    config.weight_decay = 1e-2
-    config.alpha = 0.99
-    config.mom = 0.9 # Momentum
-    config.eps = 1e-6
-    # config.sched_type = "one_cycle" 
-    config.batch_size = 32
-    config.epochs = 15 
+elif config.model_name == 'dinov2':
+    config.imsize = 224 
 
+    config.optimizer = "adamw"
+    config.mom = 0.9
+    config.eps = 1e-8
+    config.betas = (0.9, 0.999)
+
+    config.lr_backbone = 1e-5
+    config.lr_head = 1e-3
+    config.weight_decay = 0.05
+    config.sched_type = "cosine"
+    config.batch_size = 32
+    config.epochs = 100
+    config.warmup_ratio = 0.1
+    
 
 # config.augment_prob = 0.9
 config.blend_params = {
