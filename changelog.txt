@@ -168,5 +168,13 @@ Log 3/4/2026:
         - tune + closed + open-set test Swin
         - tune + open-set for CNN + EfficientNet
 
-- DINOv2 fine-tuning scheme
+- DINOv2 fine-tuning scheme (ViT-B-14)
 - remove self.model.to(device) for pl files.
+
+Log 6/4/2026
+- Running Dino ablation:
+    - DINOv2 (last 2 layers) -> val f1: 91.52 (Swin is 95.32)
+    - DINOv2 (last 4 layers) -> val f1: 93.64
+    - DINOv2 (last 6 layers) -> val f1: 94.95
+    - patch pooling + CLS token + last 6 layers -> val f1: 94.99
+    - unfrozen -> val f1: 95.21

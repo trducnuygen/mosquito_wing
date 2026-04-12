@@ -31,11 +31,17 @@ class DinoClassifier(nn.Module):
         hidden_dim = self.backbone.config.hidden_size
 
         self.head = nn.Linear(hidden_dim, num_classes)
+        self.head_2 = nn.Linear(2 * hidden_dim, num_classes)
 
     def forward(self, x):
         out = self.backbone(x)
+        # feat = out.last_hidden_state[:, 0]  # CLS token
+        # feat = out.last_hidden_state[:, 1:].mean(dim=1) # GAP over patch tokens
         cls = out.last_hidden_state[:, 0]  # CLS token
-        return self.head(cls)
+        patch_mean = out.last_hidden_state[:, 1:].mean(dim=1) # GAP
+        feat = torch.cat([cls, patch_mean], dim=1) # pseudo-code for CLS+GAP head 
+        return self.head_2(feat) 
+        # return self.head(feat)
 
 
 class DINOv2LightningModule(pl.LightningModule):
@@ -49,7 +55,7 @@ class DINOv2LightningModule(pl.LightningModule):
         except Exception:
             num_classes = int(config.num_species)
         self.model = DinoClassifier(num_classes=num_classes)
-        freeze_backbone(self.model, unfreeze_last_n=2)
+        # freeze_backbone(self.model, unfreeze_last_n=6) # 2, 4, 6 or how about not freezing at all?
 
         self.num_classes = num_classes
         self.config = config

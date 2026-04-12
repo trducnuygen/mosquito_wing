@@ -5,7 +5,6 @@ from .evt_fitting import weibull_tail_fitting
 from .openmax_utils import *
 import os
 from ..model.xception_pl import XceptionLightningModule
-from ..model.clip_pl import CLIPLightningModule
 from ..model.swin_b_pl import SWINLightningModule
 # from JHU_config import config
 
@@ -26,10 +25,6 @@ class OpenMaxClassifier:
 
         if model_name == 'xception':
             self.net = XceptionLightningModule.load_from_checkpoint(
-                model_path, map_location=torch.device(device), config=config
-            ).eval()
-        elif model_name == 'clip':      
-            self.net = CLIPLightningModule.load_from_checkpoint(
                 model_path, map_location=torch.device(device), config=config
             ).eval()
         elif model_name == 'swin_b':

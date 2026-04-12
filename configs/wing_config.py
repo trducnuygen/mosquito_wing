@@ -5,10 +5,10 @@ import cv2
 from easydict import EasyDict
 config = EasyDict()
 # FOLD=4
-FOLD=0
+# FOLD=0
 # FOLD=1
 # FOLD=2
-# FOLD=3
+FOLD=3
 config.fold = FOLD
 # config.model_name = "xception"  # xception / swin_b / clip
 # config.model_name = "swin_b"  # xception / swin_b / clip
@@ -72,7 +72,7 @@ elif config.model_name == 'dinov2':
     config.eps = 1e-8
     config.betas = (0.9, 0.999)
 
-    config.lr_backbone = 1e-5
+    config.lr_backbone = 1e-5 # 5e-4 is too aggressive for unfrozen dino, maybe 1e-4 or 5e-5?
     config.lr_head = 1e-3
     config.weight_decay = 0.05
     config.sched_type = "cosine"
