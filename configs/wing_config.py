@@ -5,16 +5,16 @@ import cv2
 from easydict import EasyDict
 config = EasyDict()
 # FOLD=4
-# FOLD=0
+FOLD=0
 # FOLD=1
 # FOLD=2
-FOLD=3
+# FOLD=3
 config.fold = FOLD
-# config.model_name = "xception"  # xception / swin_b / clip
+config.model_name = "xception"  # xception / swin_b / clip # placeholder for efficientnet
 # config.model_name = "swin_b"  # xception / swin_b / clip
 # config.model_name = "clip"  # xception / swin_b / clip
-config.model_name = "dinov2"  # xception / swin_b / clip / dinov2
-config.exp_name = f'wing/{config.model_name}/fold{FOLD}'
+# config.model_name = "dinov2"  # xception / swin_b / clip / dinov2
+# config.exp_name = f'wing/{config.model_name}/fold{FOLD}'
 config.desc = "closed classification"
 config.pretrained = True
 config.preload_data = False	
@@ -110,7 +110,7 @@ config.ann_start = 0.7 # Annealing start
 
 config.lrfinder = False # Run learning rate finder
 config.dump = 0 # Print model; don't train"
-config.log_file = "./logs/{}".format(config.exp_name) # Log file name
+# config.log_file = "./logs/{}".format(config.exp_name) # Log file name
 
 if config.debug:
     config.wandb = False

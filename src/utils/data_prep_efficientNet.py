@@ -147,7 +147,7 @@ geo_trans = transforms.Compose([T.RandomZoomOut(fill=0, side_range=(1, 1.1), p=0
                                 T.RandomHorizontalFlip(p=0.5),
                                 T.RandomRotation(degrees=4),])
 
-def get_dataloaders(train_df, val_df, test_df, batch_size):
+def get_dataloaders(train_df, val_df, test_df, batch_size, return_dict=False):
     # extract labels
     # 1. Define known classes explicitly and stably
     train_species = sorted(train_df['Species_Name'].unique())
@@ -183,6 +183,12 @@ def get_dataloaders(train_df, val_df, test_df, batch_size):
         ).to_numpy()
         val_dataset = CustomDataset(val_df, val_label_list, input_trans)
         val_dataloader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, pin_memory=True)
-        return train_dataloader, val_dataloader, test_dataloader
+        if return_dict:
+            return train_dataloader, val_dataloader, test_dataloader, species_to_idx
+        else:
+            return train_dataloader, val_dataloader, test_dataloader
     else:
-        return train_dataloader, None, test_dataloader
+        if return_dict:
+            return train_dataloader, None, test_dataloader, species_to_idx
+        else:
+            return train_dataloader, None, test_dataloader

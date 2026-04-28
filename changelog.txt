@@ -178,3 +178,9 @@ Log 6/4/2026
     - DINOv2 (last 6 layers) -> val f1: 94.95
     - patch pooling + CLS token + last 6 layers -> val f1: 94.99
     - unfrozen -> val f1: 95.21
+
+Log 21/4/26
+- logging cm and clf_report on testing exps.
+
+Log 28/4/26
+- computing concatenated cm across folds by just... summing them. And then normalize.

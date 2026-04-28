@@ -84,6 +84,6 @@ def plot_pretty_blue_confusion_matrix(y_true, y_pred, classes,
             ax.text(j, i, format(val, fmt),
                     ha="center", va="center", size=round(figsize[0]*.5),
                     color="white" if cm[i, j] > thresh else "black")
-    # if savepath is not None:
-    #     fig.savefig(savepath)
+    if savepath is not None:
+        fig.savefig(savepath)
     return ax
