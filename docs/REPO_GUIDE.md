@@ -28,15 +28,15 @@
 ## 1. Repository Layout
 
 ```
-mosquito_wing-main/
+mosquito_wing/
 ├── configs/
 │   └── wing_config.py             # Central EasyDict config (model, hyperparams, data paths)
 │
 ├── src/
 │   ├── model/                     # PyTorch Lightning model modules
 │   │   ├── xception.py            # Custom Xception architecture (baseline)
-│   │   ├── xception_pl.py         # Xception LightningModule (active)
-│   │   ├── xception_pl_old.py     # Legacy Xception LightningModule
+│   │   ├── xception_pl.py         # Xception LightningModule (training)
+│   │   ├── xception_pl_old.py     # Legacy Xception LightningModule (used by inference scripts)
 │   │   ├── xception_3ch.py        # 3-channel Xception variant
 │   │   ├── swin_b_pl.py           # Swin-B LightningModule (timm)
 │   │   ├── dinov2_pl.py           # DINOv2 LightningModule (HuggingFace)
@@ -49,8 +49,8 @@ mosquito_wing-main/
 │   │
 │   └── utils/                     # Data loading, augmentation, losses, plotting
 │       ├── dataloader.py          # MosDataset, MosquitoCSVSet, get_data_loaders
-│       ├── data_prep.py           # DINOv2/EfficientNet pipeline (CLAHE)
-│       ├── data_prep_efficientNet.py
+│       ├── data_prep.py           # DINOv2/Swin-B/Xception pipeline (CLAHE, 3-channel)
+│       ├── data_prep_efficientNet.py  # EfficientNet pipeline (1-channel, 192×384)
 │       ├── preprocessing.py       # Albumentations transforms (Presize, etc.)
 │       ├── imaging.py             # BG removal, CLAHE, pad-and-resize
 │       ├── losses.py              # MosLoss (composite), FocalLoss
@@ -58,16 +58,39 @@ mosquito_wing-main/
 │       ├── plot_cm.py             # Confusion matrix plotting
 │       └── ranger.py              # Ranger optimizer (RAdam + LookAhead)
 │
-├── mosquito/wing/Culicidae/       # Raw wing images (PNG, transparent BG)
-│   ├── aedes/         (20+ spp)
-│   ├── anopheles/     (18+ spp)
-│   ├── armigeres/     (4 spp)
-│   ├── coquillettidia/ (4 spp)
-│   ├── culex/         (16+ spp)
-│   ├── culiseta/      (3 spp)
-│   ├── mansonia/      (2 spp)
-│   ├── toxorhynchites/ (1 sp)
-│   └── uranotaenia/   (1 sp)
+├── scripts/                       # Runnable, argparse-driven scripts (repo-root imports)
+│   ├── inference/
+│   │   ├── predict_all.py         # Step 1: closed-set inference (all models/folds)
+│   │   ├── openmax_score_all.py   # Step 2: Weibull fit + OpenMax scoring
+│   │   └── bg_rmv.py              # Background removal (rembg, TIFF → PNG)
+│   ├── eval/
+│   │   ├── __init__.py
+│   │   ├── common.py              # Shared path constants, split-merge, metrics, printing
+│   │   ├── eval_openset.py        # OpenMax eval: rank / hardcoded / oracle modes
+│   │   ├── eval_msp_baseline.py   # Max-Softmax-Probability baseline (rank / oracle)
+│   │   ├── eval_openset_mc.py     # Multi-class CM metrics + per-model concat CMs
+│   │   ├── eval_openset_mc_norm.py# Row-normalised CM metrics
+│   │   ├── eval_summary.py        # Unified summary (closed-set + novelty + open-set)
+│   │   ├── openset_per_genus.py   # Per-genus unknown-detection breakdown
+│   │   └── plot_openset_cm.py     # Confusion matrix figures (closed-set + open-set)
+│   └── tuning/                    # OpenMax hyperparameter tuning scratch scripts
+│
+├── mosquito/
+│   ├── wings_AllFolds.csv         # Legacy copy of the master dataset CSV (see also data/)
+│   └── wing/Culicidae/            # Raw wing images (PNG, transparent BG)
+│       ├── aedes/              (20+ spp)
+│       ├── anopheles/          (18+ spp)
+│       ├── armigeres/          (4 spp)
+│       ├── coquillettidia/     (4 spp)
+│       ├── culex/              (16+ spp)
+│       ├── culiseta/           (3 spp)
+│       ├── mansonia/           (2 spp)
+│       ├── toxorhynchites/     (1 sp)
+│       └── uranotaenia/        (1 sp)
+│
+├── data/
+│   ├── wings_AllFolds.csv         # Master dataset CSV (current source used by scripts)
+│   ├── africa.csv / asia.csv / europe.csv  # Regional subsets
 │
 ├── checkpoints/                   # 5-fold CV checkpoints per architecture
 │   ├── dinov2_no-frozen_CLS-GAP_wing_fold{0-4}/
@@ -75,46 +98,33 @@ mosquito_wing-main/
 │   ├── swin_b_wing_fold{0-4}/
 │   └── xception_wing_fold{0-4}/
 │
-├── weibull_models/                # Cached Weibull models (.pkl)
+├── weibull_models/                # Cached Weibull models (.pkl), one per model/fold/hyperparam key
 │
 ├── results/                       # All inference & evaluation outputs
-│   ├── dinov2/fold{0-4}/
-│   ├── xception/fold{0-4}/
-│   ├── swin_b/fold{0-4}/
-│   ├── efficient/fold{0-4}/
+│   ├── dinov2/fold{0-4}/, xception/fold{0-4}/, swin_b/fold{0-4}/, efficient/fold{0-4}/
 │   ├── figure/                    # Confusion matrix figures
-│   ├── openset_eval.csv
-│   ├── openset_mc_eval.csv
-│   ├── eval_summary.csv
+│   ├── eval/                      # Aggregate evaluation CSVs (see §9, §11)
 │   └── ...
 │
 ├── libMR/                         # Vendored libMR C++/Cython (Weibull EVT)
 │
-├── wings_AllFolds.csv             # Master dataset CSV (9.1 MB)
-├── bg_rmv.py                      # Batch background removal (rembg, TIFF→PNG)
-│
-├── *.ipynb                        # Experiment notebooks:
+├── notebooks/                     # Experiment notebooks
 │   ├── xception_wing.ipynb        # Xception training/eval
 │   ├── swin_wing.ipynb            # Swin-B training/eval
 │   ├── dino_wing.ipynb            # DINOv2 training/eval
 │   ├── efficientNet_wing.ipynb    # EfficientNet training/eval
-│   ├── tune_openmax.ipynb         # OpenMax threshold tuning & evaluation
+│   ├── tune_openmax.ipynb         # OpenMax threshold/hyperparam tuning (source of BEST_PARAMS)
 │   └── Visualization_Xception.ipynb  # Grad-CAM / feature visualization
 │
-├── predict_all.py                 # Closed-set inference for all models/folds
-├── openmax_score_all.py           # OpenMax scoring for all models/folds
-├── tune_openmax_threshold.py      # Threshold tuning (tune set)
-├── eval_openset.py                # Open-set evaluation (4 modes)
-├── eval_openset_hardcoded.py      # Hardcoded threshold eval
-├── eval_openset_oracle.py         # Oracle (upper-bound) eval
-├── eval_openset_mc.py             # Multi-class open-set eval
-├── eval_openset_mc_norm.py        # Row-normalised CM eval
-├── eval_summary.py                # Summary of all 3 regimes
-├── plot_openset_cm.py             # Confusion matrix figures
-├── changelog.txt                  # Per-run experiment log
-├── project_structure.md           # Auto-generated project structure doc
-├── SESSION_NOTES.md               # Working notes from pi session
-└── REPO_GUIDE.md                  # This file
+├── docs/                          # Reference documentation (this file + friends)
+│   ├── REPO_GUIDE.md              # Full technical reference (this file)
+│   ├── RUN_EXPERIMENTS.md         # Quick-start pipeline guide
+│   ├── SESSION_NOTES.md           # Working notes from a past pairing session
+│   ├── project_structure.md       # Condensed structure summary
+│   └── changelog.txt              # Per-run experiment log
+│
+├── requirements.txt
+└── README.md
 ```
 
 ---
@@ -127,29 +137,29 @@ The project implements a complete **open-set species classification** pipeline:
 Raw TIFF images
     │
     ▼
-bg_rmv.py  ────────────────────  Background removal (rembg) → PNG with alpha
+scripts/inference/bg_rmv.py  ───  Background removal (rembg) → PNG with alpha
     │
     ▼
 Preprocessing  ─────────────────  Pad-to-square, CLAHE, resize, normalization
     │
     ▼
 Closed-set Training  ───────────  DINOv2 / Swin-B / Xception / EfficientNet
-    │                             5-fold CV, PyTorch Lightning
+    │                             5-fold CV, PyTorch Lightning (notebooks/)
     ▼
-predict_all.py  ────────────────  Closed-set inference on all splits
+scripts/inference/predict_all.py ─  Closed-set inference on all splits
     │                             (saves predictions.csv per fold)
     ▼
-openmax_score_all.py  ──────────  Fit Weibull models on train split, then
+scripts/inference/openmax_score_all.py ─ Fit Weibull models on train split, then
     │                             compute OpenMax scores on all splits
     │                             (saves openmax_scores.csv per fold)
     ▼
-tune_openmax_threshold.py  ─────  Find best threshold on tune split
-eval_openset.py  ───────────────  4-mode evaluation (rank, hardcoded, tune, oracle)
-eval_openset_mc.py  ────────────  Multi-class CM metrics per model
-eval_openset_mc_norm.py  ───────  Row-normalised CM metrics
-openset_per_genus.py  ──────────  Per-genus unknown detection breakdown
-eval_summary.py  ───────────────  Unified summary table
-plot_openset_cm.py  ────────────  Confusion matrix figures
+scripts/eval/eval_openset.py       ── rank / hardcoded / oracle eval + OSCR/ROC curves
+scripts/eval/eval_msp_baseline.py  ── MSP baseline (rank / oracle) for comparison
+scripts/eval/eval_openset_mc.py    ── Multi-class CM metrics + per-model concat CMs
+scripts/eval/eval_openset_mc_norm.py ── Row-normalised CM metrics
+scripts/eval/openset_per_genus.py  ── Per-genus unknown detection breakdown
+scripts/eval/eval_summary.py       ── Unified summary table
+scripts/eval/plot_openset_cm.py    ── Confusion matrix figures
 ```
 
 ### Three Evaluation Regimes
@@ -157,8 +167,10 @@ plot_openset_cm.py  ────────────  Confusion matrix figur
 | Regime | Task | Metric | Source |
 |--------|------|--------|--------|
 | **Closed-set** | K-class classification (known species only) | Accuracy, Macro F1 | `predictions.csv` |
-| **Novelty detection** | Binary known/unknown rejection | AUROC, AUPR, F1 (unknown) | `openmax_scores.csv` + threshold |
+| **Novelty detection** | Binary known/unknown rejection | AUROC, AUPR, OSCR AUC, F1 (unknown) | `openmax_scores.csv` + threshold |
 | **Open-set** | (K+1)-class recognition (known + unknown) | Accuracy, Macro F1 | `openmax_scores.csv` + threshold |
+
+A fourth, threshold-free comparison — **MSP (Maximum Softmax Probability)** baseline — is computed directly from `predictions.csv` by `eval_msp_baseline.py`, to quantify how much OpenMax's Weibull recalibration adds over raw softmax confidence.
 
 ---
 
@@ -166,14 +178,14 @@ plot_openset_cm.py  ────────────  Confusion matrix figur
 
 **File**: `configs/wing_config.py`
 
-Central `EasyDict` config used by all models and data loaders. Key fields:
+Central `EasyDict` config used by all models and data loaders during **training** (notebooks). The inference scripts (`predict_all.py`, `openmax_score_all.py`) import this as a base config and only override `num_species` per fold.
 
 | Field | Description | Typical Values |
 |-------|-------------|----------------|
 | `config.fold` | Active CV fold | 0–4 |
 | `config.model_name` | Architecture | `"xception"`, `"swin_b"`, `"dinov2"`, `"clip"` |
 | `config.data_path` | Path prefix for image paths in CSV | `".\\wing\\"` |
-| `config.imsize` | Input resolution | 299 (Xception), 224 (others) |
+| `config.imsize` | Input resolution | 299 (Xception), 224 (Swin-B/DINOv2) |
 | `config.batch_size` | Batch size | 32 |
 | `config.epochs` | Training epochs | 60 (Xception), 100 (Swin/DINOv2) |
 | `config.lr` | Learning rate | 1e-3 (Xception), 5e-4 (Swin), 1e-5/1e-3 (DINOv2 backbone/head) |
@@ -191,47 +203,43 @@ Central `EasyDict` config used by all models and data loaders. Key fields:
 
 - **Location**: `mosquito/wing/Culicidae/<genus>/<species>/`
 - **Format**: PNG with transparent background (alpha channel) after `rembg` processing
-- **Number of species**: ~100+ across 9 genera
-- **Processing**: Raw TIFF → `rembg` background removal → auto-rotation via major axis → PNG
-- **Script**: `bg_rmv.py` walks `data/Culicidae_orig/`, processes all `.tiff`/`.tif` → outputs to `data/Culicidae/`
+- **Number of species**: ~100+ raw taxa; the current 5-fold split uses **23 known species** across 5 genera for closed-set training/eval
+- **Processing**: Raw TIFF → `rembg` background removal → PNG
+- **Script**: `scripts/inference/bg_rmv.py` walks `data/Culicidae_orig/`, processes all `.tiff`/`.tif` → outputs to `data/Culicidae/`
 
 ### Dataset CSV
 
-**File**: `wings_AllFolds.csv` (9.1 MB)
+**File**: `data/wings_AllFolds.csv` (also duplicated at `mosquito/wings_AllFolds.csv`)
 
 Key columns:
 | Column | Description |
 |--------|-------------|
-| `Id` | Relative image path (prefixed by `config.data_path`) |
-| `Split` | `Train` / `Valid` / `Test` / `ExtendedTest` / `tune` / `unknown_tune` / `unknown_test` |
+| `Id` | Relative image path (prefixed by `mosquito/wing` at inference time) |
+| `Split` | `train` / `val` / `test` / `tune` / `unknown_test` / `unknown_tune` |
 | `Species` | Integer class label |
 | `Species_Name` | String species name (`genus_species`) |
-| `Genus` | Integer genus label (optional multi-task target) |
+| `Genus_Name` | String genus label (used by `openset_per_genus.py` for known→genus mapping) |
 | `Fold` | Fold assignment (0–4) for 5-fold CV |
 
-#### Dataset Composition
+#### Split merge at evaluation time
 
-- **Known test**: 6,932 samples across **23 species** and 5 genera
-- **Unknown test**: 1,004 samples — all labeled `Species_Name='unknown'` in CSV. Genus extracted from Id path. Distribution across 9 genera (see [§11 Results](#11-results) for full breakdown).
-- **Tune set**: ~1,400 known + ~800 unknown (used for OpenMax threshold tuning)
-- **Splits**: `Train` / `Valid` / `Test` / `ExtendedTest` / `tune` / `unknown_tune` / `unknown_test`
+The master CSV retains 6 original split labels. All evaluation scripts merge `tune → test` and `unknown_tune → unknown_test` before computing metrics (see `scripts/eval/common.py::merge_splits` and the equivalent inline logic in `openmax_score_all.py`). There is **no separate "tune" evaluation mode any more** — the old threshold-tuning step is now folded into the merged test set, and thresholds are either hardcoded (from `tune_openmax.ipynb`) or found via oracle search directly on test.
 
 ### Preprocessing Pipelines
 
 Two main preprocessing approaches exist:
 
 **A) Standard pipeline** (Xception, Swin-B, DINOv2 — 3-channel):
-1. `make_square()` — pad rectangular images to square using edge colors or `pad.jpg`
-2. Resize to `config.imsize`
-3. CLAHE on greyscale → repeat to 3 channels
-4. Albumentations augmentation (train): Presize (random zoom-crop) → RandomRotate90 → Flip → ShiftScaleRotate
-5. Normalization: CLIP mean/std `([0.481, 0.458, 0.408], [0.269, 0.261, 0.276])`
+1. `make_square()` / pad-and-resize — pad rectangular images to square, resize to `imsize`
+2. CLAHE on greyscale (via `scikit-image`, falls back to PIL global equalization) → repeat to 3 channels
+3. Albumentations augmentation (train): Presize (random zoom-crop) → RandomRotate90 → Flip → ShiftScaleRotate
+4. Normalization: CLIP mean/std `([0.481, 0.458, 0.408], [0.269, 0.261, 0.276])`
 
 **B) EfficientNet pipeline** (1-channel):
-1. CLAHE greyscale
-2. Resize to 192×384
-3. Background masked from alpha
-4. Heavy color augmentations (ISO noise, Planckian jitter, defocus, blur, gamma)
+1. Resize to 192×384
+2. CLAHE greyscale
+3. Background masked from alpha channel
+4. Heavy color augmentations (ISO noise, Planckian jitter, defocus, blur, gamma) during training
 
 ---
 
@@ -246,7 +254,6 @@ Two main preprocessing approaches exist:
 - **Optimizer**: AdamW with separate backbone/head LRs (`lr_backbone=1e-5`, `lr_head=1e-3`)
 - **LR Scheduler**: Cosine schedule with warmup (`get_cosine_schedule_with_warmup`)
 - **Grad clipping**: `max_norm=1.0`
-- **Best reported val F1**: 0.9671 (fold 3)
 
 ### Swin-B (`src/model/swin_b_pl.py`)
 
@@ -256,16 +263,15 @@ Two main preprocessing approaches exist:
 - **LR Scheduler**: `CosineLRScheduler` from timm (step-level, warmup)
 - **Grad clipping**: `max_norm=1.0`
 
-### Xception (`src/model/xception_pl.py`)
+### Xception (`src/model/xception_pl.py` for training, `xception_pl_old.py` used by inference scripts)
 
 - **Architecture**: Custom depthwise-separable convnet (DeepLab-lineage), pretrained on ImageNet
 - **Input size**: 299×299
 - **Loss**: `MosLoss` (configurable via `loss_dict`, default `FocalLoss`)
 - **Optimizer**: AdamW
 - **LR Scheduler**: CosineAnnealingLR (via standalone functions, not class methods)
-- **Grad clipping**: None
 
-### EfficientNet (`src/model/` — used via `predict_all.py`)
+### EfficientNet (used directly via `torchvision.models.efficientnet_b0` inside `scripts/inference/predict_all.py` / `openmax_score_all.py` — no dedicated `src/model/` module)
 
 - **Architecture**: `efficientnet_b0` from `torchvision.models`
 - **Input size**: 192×384 (fixed)
@@ -276,7 +282,7 @@ Two main preprocessing approaches exist:
 
 - **Backbone**: CLIP `ViT-L-14` via `open_clip`
 - **Optional EMA** (`decay=0.995`)
-- Not the primary model; runs reportedly had gradient issues.
+- Not part of the current inference/eval pipeline; kept as an alternative.
 
 ---
 
@@ -286,28 +292,40 @@ Two main preprocessing approaches exist:
 
 Weibull-based open-set recognition, following the [OpenMax paper](https://arxiv.org/abs/1511.06233):
 
-**Fit phase** (per model per fold):
+**Fit phase** (per model per fold, `fit_or_load_weibull` in `openmax_score_all.py`):
 1. Run trained classifier on **train split**, keep only **correctly classified** samples
 2. Compute mean activation vector per class
 3. Compute eucos distance (euclidean/200 + cosine) from each sample to its class mean
 4. Take the largest `tailsize` distances (the tail)
 5. Fit a Weibull distribution via `libmr.MR().fit_high(tail, len(tail))`
-6. Cache to `weibull_models/weibull_model_{fold_key}.pkl`
+6. Cache to `weibull_models/weibull_model_{fold_key}.pkl`, where `fold_key = f'{model}_{fold}_tailsize_{tailsize}_alpha_{alpha_rank}'`
 
-**Inference phase**:
-1. For input, compute softmax logits
-2. Rank logits; assign alpha weights to top-`alpha_rank` classes
+**Inference phase** (`recalibrate_scores` in `src/openmax/openmax.py`):
+1. For input, compute raw logits
+2. Rank logits; assign alpha weights (scaled ×0.5) to the top-`alpha_rank` classes
 3. For each class: compute eucos distance to class mean → Weibull w-score → scale logit by `(1 - w-score × alpha_weight)`
-4. Compute unknown probability `prob_u` from residual mass
-5. If `prob_u >= threshold`, classify as "unknown" (reject)
+4. Accumulate removed mass into an "unknown" logit; softmax over `[modified_scores..., sum(removed_mass)]`
+5. `prob_unknown` = last softmax element. Reject as "unknown" if `prob_unknown >= threshold`
 
-### Key Parameters
+### Key Parameters (tuned per model/fold, source: `notebooks/tune_openmax.ipynb`)
 
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `alpha_rank` | Number of top classes to recalibrate | 4–10 |
-| `tailsize` | Number of tail samples for Weibull fitting | 20–25 |
-| `threshold` | Decision threshold for unknown rejection | 0.1–0.2 |
+```python
+BEST_PARAMS = {
+    'dinov2':   {0: tail=25/α=10, 1: tail=25/α=5, 2: tail=20/α=5, 3: tail=25/α=5, 4: tail=25/α=5},
+    'xception': all folds: tail=25/α=10,
+    'swin_b':   {0: tail=20/α=10, 1-4: tail=25/α=10},
+    'efficient': all folds: tail=20/α=10,
+}
+```
+
+Hardcoded decision thresholds (used by the `hardcoded` eval mode):
+
+| Model | Fold 0 | Fold 1 | Fold 2 | Fold 3 | Fold 4 |
+|-------|--------|--------|--------|--------|--------|
+| DINOv2 | 0.20 | 0.20 | 0.20 | 0.20 | 0.20 |
+| Xception | 0.20 | 0.15 | 0.20 | 0.20 | 0.20 |
+| Swin-B | 0.15 | 0.15 | 0.15 | 0.20 | 0.15 |
+| EfficientNet | 0.10 | 0.10 | 0.10 | 0.10 | 0.10 |
 
 ### File Locations
 
@@ -316,13 +334,13 @@ Weibull-based open-set recognition, following the [OpenMax paper](https://arxiv.
 | `src/openmax/evt_fitting.py` | `weibull_tail_fitting()` — wraps `libmr` |
 | `src/openmax/openmax_utils.py` | Distance functions, ROC/PR, label helpers |
 | `src/openmax/openmax.py` | `OpenMaxClassifier`, `OpenMaxModel`, `recalibrate_scores()` |
-| `weibull_models/weibull_model_{fold_key}.pkl` | Cached Weibull parameters |
+| `weibull_models/weibull_model_{fold_key}.pkl` | Cached Weibull parameters (per model/fold/hyperparam combo) |
 
 ---
 
 ## 7. Training
 
-Training is done **in Jupyter notebooks** (`.ipynb` files at repo root):
+Training is done **in Jupyter notebooks** (`notebooks/`):
 
 | Notebook | Model |
 |----------|-------|
@@ -330,14 +348,14 @@ Training is done **in Jupyter notebooks** (`.ipynb` files at repo root):
 | `swin_wing.ipynb` | Swin-B |
 | `dino_wing.ipynb` | DINOv2 |
 | `efficientNet_wing.ipynb` | EfficientNet |
+| `tune_openmax.ipynb` | OpenMax hyperparameter/threshold tuning (source of `BEST_PARAMS` and hardcoded thresholds) |
 | `Visualization_Xception.ipynb` | Grad-CAM visualizations |
 
 Training methodology:
-- **5-fold cross-validation** (folds defined in `wings_AllFolds.csv`)
+- **5-fold cross-validation** (folds defined in `data/wings_AllFolds.csv`)
 - **PyTorch Lightning** for training loop, checkpointing, logging
 - **Macro F1** as primary validation metric (via `torchmetrics.MulticlassF1Score`)
 - **Checkpoints** saved to `checkpoints/<model>_fold{n}/` with val F1 in filename
-- **Best reported**: DINOv2 fold 3 — val F1 = 0.9671
 
 ---
 
@@ -345,11 +363,11 @@ Training methodology:
 
 ### Step 1: Closed-set Prediction
 
-**Script**: `predict_all.py`
+**Script**: `scripts/inference/predict_all.py`
 
-```
-Usage: conda run -n vision python predict_all.py
-       python predict_all.py --folds 0 1 --models dinov2 xception
+```bash
+conda run -n vision python scripts/inference/predict_all.py
+conda run -n vision python scripts/inference/predict_all.py --folds 0 1 --models dinov2 xception
 ```
 
 For each model + fold:
@@ -360,100 +378,94 @@ For each model + fold:
 
 ### Step 2: OpenMax Scoring
 
-**Script**: `openmax_score_all.py`
+**Script**: `scripts/inference/openmax_score_all.py`
 
-```
-Usage: conda run -n vision python openmax_score_all.py
-       python openmax_score_all.py --folds 0 1 --models dinov2 xception
+```bash
+conda run -n vision python scripts/inference/openmax_score_all.py
+conda run -n vision python scripts/inference/openmax_score_all.py --folds 0 1 --models dinov2 xception
 ```
 
 For each model + fold:
 1. Load checkpoint (same as above)
-2. Fit Weibull model on train split (or load cached)
-3. Score all splits → OpenMax probabilities
-4. Save `results/<model>/fold<n>/openmax_scores.csv` (Id, Species_Name, Split, y_true, prob_unknown, om_*, om_unknown)
+2. Fit Weibull model on train split (or load cached `.pkl`)
+3. Score all splits (`train`, `val`, `test` [merged with `tune`], `unknown_test` [merged with `unknown_tune`]) → OpenMax probabilities
+4. Save `results/<model>/fold<n>/openmax_scores.csv` (Id, Species_Name, Split, y_true, y_bin, prob_unknown, om_*, om_unknown)
 
 ### Step 3: Evaluation
 
-Multiple evaluation scripts operate on the `openmax_scores.csv` output (see [§9](#9-evaluation-pipeline)).
+Multiple evaluation scripts operate on `openmax_scores.csv` / `predictions.csv` (see [§9](#9-evaluation-pipeline)).
 
 ---
 
 ## 9. Evaluation Pipeline
 
-### 9.1 Threshold-Free Metrics
+### 9.1 OpenMax Evaluation (rank / hardcoded / oracle)
 
-**Mode**: `rank`
-**Script**: `eval_openset.py --modes rank`
+**Script**: `scripts/eval/eval_openset.py`
 
-- AUROC (Area Under ROC Curve)
-- AUPR (Area Under Precision-Recall Curve)
-- No threshold required — purely rank-based metrics for binary known/unknown detection.
+Three modes, combinable via `--modes` (default: all three):
 
-### 9.2 Hardcoded Threshold
+| Mode | Description |
+|------|-------------|
+| `rank` | Threshold-free: AUROC, AUPR, and **OSCR AUC** (Open-Set Classification Rate — correct-classification-aware complement to AUROC; see `compute_oscr_curve` in `scripts/eval/common.py`). Also plots `roc_comparison.tiff` and `oscr_comparison.tiff`. |
+| `hardcoded` | Binary metrics (F1, precision, recall for known/unknown) at the manually-chosen per-fold thresholds in §6. Multi-class CM saved to `results/<model>/fold<n>/cm_hardcoded.csv`. |
+| `oracle` | Finds the threshold maximising unknown-class F1 directly on the test set (**upper bound**, not a valid deployment metric). Multi-class CM saved to `results/<model>/fold<n>/cm_oracle.csv`. |
 
-**Mode**: `hardcoded`
-**Script**: `eval_openset.py --modes hardcoded` or `eval_openset_hardcoded.py`
+Known (negative, `y_bin=0`): `Split == 'test'` (merged with `tune`). Unknown (positive, `y_bin=1`): `Split == 'unknown_test'` (merged with `unknown_tune`).
 
-- Uses manually selected thresholds from `tune_openmax.ipynb`:
+Output: `results/eval/openset_eval.csv`, per-fold CMs, `results/eval/roc_comparison.tiff`, `results/eval/oscr_comparison.tiff`.
 
-| Model | Threshold (all folds) |
-|-------|----------------------|
-| DINOv2 | 0.2 |
-| Xception | 0.15–0.2 |
-| Swin-B | 0.15–0.2 |
-| EfficientNet | 0.1 |
+### 9.2 MSP Baseline
 
-- Binary metrics: F1 (unknown), precision, recall
-- Multi-class CM saved to `results/<model>/fold<n>/cm_hardcoded.csv`
+**Script**: `scripts/eval/eval_msp_baseline.py`
 
-### 9.3 Tuned Threshold (Realistic Deployment)
+- Uses `predictions.csv` softmax scores as the OOD signal: `MSP = 1 - max_c P(y=c|x)`
+- Modes: `rank` (AUROC/AUPR) and `oracle` (best-F1 threshold on test)
+- Purpose: quantify how much OpenMax's Weibull recalibration improves over a raw-softmax-confidence baseline
+- Output: `results/eval/msp_eval.csv`
 
-**Mode**: `tune`
-**Script**: `eval_openset.py --modes tune` or `tune_openmax_threshold.py`
+### 9.3 Multi-Class Evaluation
 
-- Finds the threshold maximizing **unknown-class F1** on the **tune set** (Split in `['tune', 'unknown_tune']`)
-- Then evaluates that threshold on the **test set** (Split in `['test', 'unknown_test']`)
-- Reports: test F1, precision, recall, AUROC, AUPR
-- Multi-class CM saved to `results/<model>/fold<n>/cm_tune.csv`
-- Best thresholds per model per fold saved to `results/openmax_thresholds.csv`
+**Script**: `scripts/eval/eval_openset_mc.py`
 
-### 9.4 Oracle (Upper Bound)
-
-**Mode**: `oracle`
-**Script**: `eval_openset.py --modes oracle` or `eval_openset_oracle.py`
-
-- Finds the threshold maximizing F1 directly on the **test set**
-- **NOT a valid deployment metric** — gives the ceiling performance
-- Multi-class CM saved to `results/<model>/fold<n>/cm_oracle.csv`
-
-### 9.5 Multi-Class Evaluation
-
-**Script**: `eval_openset_mc.py`
-
-- Loads per-fold multi-class CMs, aggregates unknown-species rows into a single 'unknown' class
-- Produces (K+1) × (K+1) square confusion matrix per fold + per-model concatenated CM
+- Loads per-fold multi-class CMs (`cm_hardcoded.csv` / `cm_oracle.csv`), aggregates unknown-species rows into a single 'unknown' class
+- Produces (K+1) × (K+1) square confusion matrix per fold + a per-model **concat CM** (summed across folds — avoids averaging-of-averages)
 - Reports per-class precision, recall, F1, support for every known species + unknown
 - Aggregate metrics: accuracy, known_accuracy, macro_f1, weighted_f1
-- Outputs: `results/openset_mc_eval.csv`, `results/openset_mc_eval_per_class.csv`
-- Also: `results/<model>/cm_<mode>_concat.csv` (summed across folds)
+- Outputs: `results/eval/openset_mc_eval.csv`, `results/eval/openset_mc_eval_per_class.csv`, plus per-fold `cm_<mode>_norm.csv` and per-model `results/<model>/cm_<mode>_concat.csv` / `cm_<mode>_concat_norm.csv`
+
+### 9.4 Row-Normalised Multi-Class Evaluation
+
+**Script**: `scripts/eval/eval_openset_mc_norm.py`
+
+- Same CM inputs as §9.3, but computes precision/recall/F1 from the **row-normalised** CM (each cell = fraction of the true class) instead of raw counts
+- Weighted F1 is omitted (reduces to macro F1 under row normalisation)
+- Outputs (note: **not** under `results/eval/`): `results/openset_mc_eval_norm.csv`, `results/openset_mc_eval_norm_per_class.csv`, plus `results/<model>/fold<n>/cm_<mode>_norm.csv`
+
+### 9.5 Per-Genus Breakdown
+
+**Script**: `scripts/eval/openset_per_genus.py`
+
+- Motivation: the unknown-test split is dominated by Anopheles (~49%), so pooled unknown-detection recall can hide much weaker performance on other genera
+- Extracts genus from the `Id` path for unknown samples, and from `Genus_Name` (via the master CSV) for known samples
+- Computes per-genus precision/recall/F1 for unknown detection at the hardcoded or oracle threshold
+- Pure numpy/csv (no pandas/sklearn) — can run outside the `vision` conda env
+- Output: `results/eval/openset_per_genus.csv`, `results/eval/openset_per_genus_summary.csv`
 
 ### 9.6 Summary Table
 
-**Script**: `eval_summary.py`
+**Script**: `scripts/eval/eval_summary.py`
 
-- Collates all three regimes into one table
-- Closed-set: accuracy, macro F1
-- Novelty detection: AUROC, AUPR, F1, precision, recall
-- Open-set (hardcoded): accuracy, macro F1
-- Output: `results/eval_summary.csv`
+- Collates all three regimes into one table: closed-set (accuracy, macro F1), novelty detection (AUROC, AUPR, OSCR AUC, F1/precision/recall at hardcoded threshold), open-set (accuracy, macro F1)
+- Also saves pooled, row-normalised closed-set confusion-matrix figures per model (`results/eval/<model>_closed_set_cm.pdf`)
+- Output: `results/eval/eval_summary.csv`
 
 ### 9.7 Confusion Matrix Figures
 
-**Script**: `plot_openset_cm.py`
+**Script**: `scripts/eval/plot_openset_cm.py`
 
-- Takes per-model concatenated CMs from `eval_openset_mc.py`
-- Generates raw (count) and row-normalised (%) confusion matrix figures
+- **Closed-set**: pools `predictions.csv` test-split rows across folds, plots a combined 2×2 grid (`results/figure/closedset_cm_all_models_raw.png` / `_norm.png`)
+- **Open-set**: loads per-model concat CMs from §9.3, plots per-model/mode raw + row-normalised figures
 - Species names abbreviated (e.g., `Ae. aegypti`, `Cx. pipiens s.l./torrentium`)
 - Output: `results/figure/<model>_<mode>_raw.png`, `results/figure/<model>_<mode>_norm.png`
 
@@ -463,39 +475,35 @@ Multiple evaluation scripts operate on the `openmax_scores.csv` output (see [§9
 
 | Script | Purpose | Input | Output |
 |--------|---------|-------|--------|
-| `bg_rmv.py` | Batch background removal | `data/Culicidae_orig/*.tiff` | `data/Culicidae/*.png` |
-| `predict_all.py` | Closed-set inference | Checkpoints + CSV | `results/<model>/fold<n>/predictions.csv` |
-| `openmax_score_all.py` | OpenMax scoring | Checkpoints + CSV | `results/<model>/fold<n>/openmax_scores.csv` |
-| `tune_openmax_threshold.py` | Threshold tuning | `openmax_scores.csv` | `results/openmax_thresholds.csv` |
-| `eval_openset.py` | Full open-set eval (4 modes) | `openmax_scores.csv` + `predictions.csv` | `results/openset_eval.csv`, per-fold CMs |
-| `eval_openset_hardcoded.py` | Hardcoded threshold eval | `openmax_scores.csv` | `results/openset_eval_hardcoded.csv` |
-| `eval_openset_oracle.py` | Oracle threshold eval | `openmax_scores.csv` | `results/openset_eval_oracle.csv` |
-| `eval_openset_mc.py` | Multi-class CM metrics | Per-fold CMs | `results/openset_mc_eval.csv`, concat CMs |
-| `eval_openset_mc_norm.py` | Normalised CM metrics | Per-fold CMs | `results/openset_mc_eval_norm.csv` |
-| `openset_per_genus.py` | Per-genus unknown detection | `openmax_scores.csv` + `wings_AllFolds.csv` | `results/openset_per_genus.csv` |
-| `eval_summary.py` | Unified summary | All previous results | `results/eval_summary.csv` |
-| `plot_openset_cm.py` | CM figures | Concat CMs | `results/figure/*.png` |
+| `scripts/inference/bg_rmv.py` | Batch background removal | `data/Culicidae_orig/*.tiff` | `data/Culicidae/*.png` |
+| `scripts/inference/predict_all.py` | Closed-set inference | Checkpoints + CSV | `results/<model>/fold<n>/predictions.csv` |
+| `scripts/inference/openmax_score_all.py` | OpenMax scoring | Checkpoints + CSV | `results/<model>/fold<n>/openmax_scores.csv` |
+| `scripts/eval/eval_openset.py` | OpenMax eval (rank/hardcoded/oracle) | `openmax_scores.csv` | `results/eval/openset_eval.csv`, per-fold CMs, ROC/OSCR plots |
+| `scripts/eval/eval_msp_baseline.py` | MSP baseline eval | `predictions.csv` | `results/eval/msp_eval.csv` |
+| `scripts/eval/eval_openset_mc.py` | Multi-class CM metrics | Per-fold CMs | `results/eval/openset_mc_eval.csv`, concat CMs |
+| `scripts/eval/eval_openset_mc_norm.py` | Row-normalised CM metrics | Per-fold CMs | `results/openset_mc_eval_norm.csv` |
+| `scripts/eval/openset_per_genus.py` | Per-genus unknown detection | `openmax_scores.csv` + master CSV | `results/eval/openset_per_genus.csv` |
+| `scripts/eval/eval_summary.py` | Unified summary | All previous results | `results/eval/eval_summary.csv` |
+| `scripts/eval/plot_openset_cm.py` | CM figures | `predictions.csv` + concat CMs | `results/figure/*.png` |
 
 ### Relationship between eval scripts
 
 ```
-openmax_score_all.py
+scripts/inference/openmax_score_all.py
     └── openmax_scores.csv (per model/fold)
             │
-            ├── eval_openset.py ──→ cm_<mode>.csv (per fold)
-            │       ├── eval_openset_mc.py ──→ concat CMs + metrics
-            │       │       ├── eval_openset_mc_norm.py ──→ normalised CMs
-            │       │       └── plot_openset_cm.py ──→ figures
-            │       └── openset_per_genus.py ──→ per-genus metrics
+            ├── scripts/eval/eval_openset.py ──→ cm_<mode>.csv (per fold) + rank AUROC/AUPR/OSCR
+            │       ├── scripts/eval/eval_openset_mc.py ──→ concat CMs + metrics
+            │       │       └── scripts/eval/eval_openset_mc_norm.py ──→ normalised CMs
+            │       ├── scripts/eval/plot_openset_cm.py ──→ figures
+            │       └── scripts/eval/openset_per_genus.py ──→ per-genus metrics
             │
-            ├── eval_openset_hardcoded.py (subset of eval_openset.py)
-            ├── eval_openset_oracle.py (subset of eval_openset.py)
-            └── tune_openmax_threshold.py (subset of eval_openset.py --modes tune)
+            └── scripts/eval/eval_msp_baseline.py (independent baseline, uses predictions.csv)
 
-predict_all.py
+scripts/inference/predict_all.py
     └── predictions.csv (per model/fold)
 
-eval_summary.py ── combines predictions.csv + openset_eval.csv + openset_mc_eval.csv
+scripts/eval/eval_summary.py ── combines predictions.csv + openset_eval.csv + openset_mc_eval.csv
 ```
 
 ---
@@ -504,51 +512,60 @@ eval_summary.py ── combines predictions.csv + openset_eval.csv + openset_mc_
 
 ### Best Reported Performance (5-fold CV, mean ± std)
 
-From `results/eval_summary.csv`:
+From `results/eval/eval_summary.csv`:
 
 #### Closed-Set (Known-Species Classification)
 
 | Model | Accuracy | Macro F1 |
 |-------|----------|----------|
-| EfficientNet | 97.00% ± 0.55% | 95.29% ± 0.80% |
+| EfficientNet | 97.00% ± 0.56% | 95.29% ± 0.80% |
 | DINOv2 | 96.70% ± 0.41% | 94.88% ± 0.64% |
 | Xception | 96.06% ± 0.60% | 94.07% ± 1.05% |
 | Swin-B | 95.91% ± 0.36% | 93.88% ± 0.83% |
 
-#### Novelty Detection (Binary Known/Unknown)
+#### Novelty Detection (Binary Known/Unknown, hardcoded threshold)
 
 | Model | AUROC | AUPR | F1 (Unknown) | Precision | Recall |
 |-------|-------|------|-------------|-----------|--------|
-| EfficientNet | 0.928 ± 0.008 | 0.617 ± 0.047 | 0.679 ± 0.023 | 0.575 ± 0.024 | 0.832 ± 0.044 |
-| Xception | 0.926 ± 0.013 | 0.694 ± 0.035 | 0.675 ± 0.015 | 0.608 ± 0.013 | 0.760 ± 0.036 |
-| Swin-B | 0.909 ± 0.008 | 0.665 ± 0.049 | 0.663 ± 0.013 | 0.568 ± 0.012 | 0.799 ± 0.028 |
-| DINOv2 | 0.896 ± 0.012 | 0.551 ± 0.033 | 0.627 ± 0.026 | 0.611 ± 0.020 | 0.645 ± 0.040 |
+| Xception | 0.926 ± 0.008 | 0.823 ± 0.012 | 0.784 ± 0.012 | 0.796 ± 0.012 | 0.773 ± 0.023 |
+| EfficientNet | 0.926 ± 0.002 | 0.786 ± 0.009 | 0.793 ± 0.007 | 0.765 ± 0.011 | 0.824 ± 0.012 |
+| Swin-B | 0.907 ± 0.006 | 0.809 ± 0.014 | 0.778 ± 0.003 | 0.763 ± 0.008 | 0.794 ± 0.008 |
+| DINOv2 | 0.893 ± 0.009 | 0.740 ± 0.017 | 0.705 ± 0.017 | 0.801 ± 0.010 | 0.630 ± 0.030 |
 
 #### Open-Set (K+1)-Class Recognition (hardcoded threshold)
 
 | Model | Accuracy | Macro F1 |
 |-------|----------|----------|
-| EfficientNet | 89.41% ± 0.71% | 85.40% ± 1.79% |
-| DINOv2 | 89.16% ± 0.54% | 86.14% ± 0.81% |
-| Xception | 88.78% ± 0.55% | 85.37% ± 1.18% |
-| Swin-B | 88.12% ± 0.43% | 83.86% ± 1.35% |
+| EfficientNet | 58.79% ± 0.19% | 56.16% ± 1.19% |
+| DINOv2 | 58.68% ± 0.36% | 57.83% ± 0.68% |
+| Xception | 58.52% ± 0.24% | 56.73% ± 0.69% |
+| Swin-B | 58.24% ± 0.27% | 55.28% ± 1.01% |
 
 #### Key Finding
-EfficientNet has the best closed-set accuracy and novelty-detection recall, but Xception has the best AUPR, meaning its unknown alarms are more reliable when raised. DINOv2 has the best open-set macro F1 despite lower AUROC/AUPR, suggesting better calibrated per-class boundaries.
+Xception and EfficientNet lead novelty detection (AUROC ≈0.926 for both); Xception's precision/AUPR edge means its unknown alarms are more reliable when raised, while EfficientNet trades precision for higher recall. DINOv2 has the best open-set macro F1 despite the lowest AUROC/AUPR, suggesting better-calibrated per-class boundaries once a sample is accepted as known. Open-set (K+1)-class accuracy sits far below the closed-set numbers (~58% vs ~96%) — expected, since every misclassified known-vs-unknown call now also has to land on the exact right species.
+
+> Pulled directly from the current [`results/eval/eval_summary.csv`](../results/eval/eval_summary.csv) on 2026-08-26. Re-run `scripts/eval/eval_summary.py` after any model/threshold change — treat this table as a snapshot, not a guarantee of what a fresh run will produce.
+>
+> **Caveat on `results/` consistency**: the checked-in `results/` tree is a mix of artifacts from different partial runs, not one coherent full run. For example, `results/eval/openset_mc_eval.csv` and `results/eval/openset_per_genus_summary.csv` currently only contain **fold 0** / **dinov2** data respectively, even though `eval_summary.csv` (read above) reflects a fuller 5-fold run for all four models. Don't assume every CSV under `results/` is current or mutually consistent — check `git log` / file timestamps, or just re-run the pipeline, before citing a number from disk.
 
 ### Dataset Composition
 
-#### Known Test (23 species across 5 genera, 6,932 samples)
-| Genus | Share | Species |
-|-------|-------|---------|
-| Aedes | 57.6% | aegypti, albopictus, japonicus, koreicus, communis-punctor-pair, vexans, annulipes-group, cinereus-geminus-pair, sticticus, rusticus, cataphylla |
-| Culex | 33.9% | pipiens-torrentium, tritaeniorhynchus, torrentium, vishnui-group, quinquefasciatus, modestus |
-| Anopheles | 6.6% | messeae, stephensi, maculipennis, claviger-petragnani-pair |
-| Culiseta | 1.2% | morsitans-fumipennis-pair |
-| Coquillettidia | 0.8% | richiardii |
+#### Known Test (23 species across 5 genera; ~2,750–2,840 samples per fold after merging `tune`→`test`)
+
+Verified directly against `data/wings_AllFolds.csv` fold 0 (2,837 samples: aedes 1668, culex 943, anopheles 178, culiseta 28, coquillettidia 20):
+
+| Genus | Share (fold 0) | Species |
+|-------|-----------------|---------|
+| Aedes | 58.8% | aegypti, albopictus, japonicus, koreicus, communis-punctor-pair, vexans, annulipes-group, cinereus-geminus-pair, sticticus, rusticus, cataphylla |
+| Culex | 33.2% | pipiens-torrentium, tritaeniorhynchus, torrentium, vishnui-group, quinquefasciatus, modestus |
+| Anopheles | 6.3% | messeae, stephensi, maculipennis, claviger-petragnani-pair |
+| Culiseta | 1.0% | morsitans-fumipennis-pair |
+| Coquillettidia | 0.7% | richiardii |
+
+Per-fold counts vary slightly (2,749–2,837 known samples across folds 0–4) since the 5-fold CV reassigns each of the 14,886 unique specimens to a different train/val/test role per fold, but the species/genus composition and rough proportions are stable across folds.
 
 #### Unknown Test (1,004 samples across 9 genera)
-All samples labeled `Species_Name='unknown'` in CSV. Genus extracted from Id path.
+All samples labeled `Species_Name='unknown'` in CSV. Genus extracted from `Id` path.
 
 | Genus | Count | % of Unknown |
 |-------|-------|-------------|
@@ -564,25 +581,24 @@ All samples labeled `Species_Name='unknown'` in CSV. Genus extracted from Id pat
 
 ### Per-Genus Unknown Detection Analysis
 
-From `results/openset_per_genus_summary.csv` (hardcoded threshold):
+**As currently checked in**, `results/eval/openset_per_genus_summary.csv` only has fresh data for **DINOv2** (hardcoded threshold; support columns below are summed across 5 folds, so ~5× the single-fold counts in the Unknown Test table above):
 
-Per-genus unknown F1 exposes dramatic differences masked by the pooled average:
+| Genus | Support (5-fold sum) | DINOv2 F1 |
+|-------|----------------------|-----------|
+| Anopheles | 2450 | 0.800 ± 0.020 |
+| Culiseta | 250 | 0.930 ± 0.014 |
+| Coquillettidia | 310 | 0.861 ± 0.042 |
+| Armigeres | 385 | 0.741 ± 0.024 |
+| Mansonia | 45 | 0.794 ± 0.083 |
+| Toxorhynchites | 5 | 1.000 ± 0.000 |
+| Aedes | 820 | 0.478 ± 0.059 |
+| Culex | 750 | 0.492 ± 0.017 |
+| Uranotaenia | 5 | 0.600 ± 0.490 |
+| **Pooled** | **1004 (per-fold avg)** | **0.705** (matches `nd_f1` for dinov2 in §11 above) |
 
-| Genus | Support | DINOv2 F1 | Xception F1 | Swin-B F1 | Efficient F1 |
-|-------|---------|-----------|-------------|-----------|-------------|
-| Anopheles | 490 | 0.782 | 0.818 | 0.789 | 0.816 |
-| Aedes | 164 | 0.365 | 0.416 | 0.375 | 0.372 |
-| Culex | 150 | 0.372 | 0.444 | 0.380 | 0.399 |
-| Armigeres | 77 | 0.695 | 0.954 | 0.869 | 0.872 |
-| Coquillettidia | 62 | 0.854 | 0.796 | 0.833 | 0.797 |
-| Culiseta | 50 | 0.885 | 0.936 | 0.892 | 0.898 |
-| **Pooled** | **200 (avg)** | **0.627** | **0.675** | **0.663** | **0.679** |
+Key finding (still holds even with only one model's current numbers): **pooled recall/F1 is misleadingly high** because Anopheles (~49% of unknowns) is both the largest and easiest genus to detect. DINOv2's per-genus F1 on Aedes (0.478) and Culex (0.492) — the two most epidemiologically important genera — sits well below its pooled F1 (0.705).
 
-Key findings:
-1. **Pooled recall is misleadingly high** because Anopheles (49% of unknowns) is the easiest genus to detect. All models show significantly lower recall on Aedes and Culex unknowns.
-2. **Xception is best on minor genera**: best F1 on Aedes (0.416), Culex (0.444), Armigeres (0.954), and Culiseta (0.936).
-3. **EfficientNet's "strongest unknown detection" claim is driven by Anopheles**: it matches Xception on Anopheles but is not better on any non-Anopheles genus.
-4. **Pooled F1 = 0.63–0.68 hides per-genus F1 of 0.36–0.44** for Aedes and Culex — the two most epidemiologically important genera.
+> A prior full run (all four models) found Xception strongest on minor genera and EfficientNet's pooled advantage largely driven by Anopheles, but those per-model numbers are **not currently backed by files on disk** — only DINOv2's `openset_per_genus_summary.csv` rows are present in the current `results/` snapshot. Re-run `scripts/eval/openset_per_genus.py --models xception swin_b efficient` (after regenerating their `openmax_scores.csv`) to refresh the full cross-model comparison before relying on it.
 
 ### Results Directory Structure
 
@@ -592,37 +608,33 @@ results/
 │   ├── predictions.csv          # Closed-set predictions
 │   ├── openmax_scores.csv       # OpenMax probability scores
 │   ├── cm_hardcoded.csv         # Multi-class CM (hardcoded threshold)
-│   ├── cm_tune.csv              # Multi-class CM (tuned threshold)
+│   ├── cm_hardcoded_norm.csv    # Row-normalised version
 │   ├── cm_oracle.csv            # Multi-class CM (oracle threshold)
+│   ├── cm_oracle_norm.csv       # Row-normalised version
 │   └── species_to_idx.json      # Species → index mapping
 ├── xception/fold{0-4}/          # Same structure
 ├── swin_b/fold{0-4}/            # Same structure
 ├── efficient/fold{0-4}/         # Same structure
-├── cm_hardcoded_concat.csv      # Summed CM (per model, root)
-├── cm_hardcoded_concat_norm.csv # Row-normalised summed CM (per model)
-├── cm_tune_concat.csv
-├── cm_oracle_concat.csv
+├── <model>/cm_hardcoded_concat.csv       # Summed CM across folds (per model, from eval_openset_mc.py)
+├── <model>/cm_hardcoded_concat_norm.csv  # Row-normalised summed CM
+├── <model>/cm_oracle_concat.csv
+├── <model>/cm_oracle_concat_norm.csv
 ├── figure/                      # Confusion matrix plots
-│   ├── dinov2_hardcoded_raw.png
-│   ├── dinov2_hardcoded_norm.png
-│   ├── dinov2_tune_raw.png
-│   ├── dinov2_tune_norm.png
-│   ├── dinov2_oracle_raw.png
-│   ├── dinov2_oracle_norm.png
-│   ├── xception_*_raw/norm.png
-│   ├── swin_b_*_raw/norm.png
-│   ├── efficient_*_raw/norm.png  # 24 files total
-├── openset_eval.csv             # Per-fold binary metrics
-├── openset_eval_hardcoded.csv   # Hardcoded-only binary metrics
-├── openset_eval_oracle.csv      # Oracle-only binary metrics
-├── openset_mc_eval.csv          # Per-fold + concat multi-class aggregate metrics
-├── openset_mc_eval_per_class.csv# Per-class precision/recall/F1/support
-├── openset_mc_eval_norm.csv     # Row-normalised CM metrics
-├── openset_mc_eval_norm_per_class.csv
-├── openmax_thresholds.csv       # Tuned thresholds
-├── eval_summary.csv             # Unified summary table
-├── openset_per_genus.csv        # Per-genus Unknown metrics
-└── openset_per_genus_summary.csv# Per-genus summary (mean ± std)
+│   ├── closedset_cm_all_models_raw.png / _norm.png
+│   ├── <model>_hardcoded_raw.png / _norm.png
+│   └── <model>_oracle_raw.png / _norm.png
+├── eval/
+│   ├── openset_eval.csv             # Per-fold binary + rank metrics (rank/hardcoded/oracle)
+│   ├── msp_eval.csv                 # MSP baseline metrics
+│   ├── openset_mc_eval.csv          # Per-fold + concat multi-class aggregate metrics
+│   ├── openset_mc_eval_per_class.csv# Per-class precision/recall/F1/support
+│   ├── eval_summary.csv             # Unified summary table
+│   ├── openset_per_genus.csv        # Per-genus Unknown metrics
+│   ├── openset_per_genus_summary.csv# Per-genus summary (mean ± std)
+│   ├── roc_comparison.tiff          # Mean ROC curves across models
+│   └── oscr_comparison.tiff         # Mean OSCR curves across models
+├── openset_mc_eval_norm.csv         # Row-normalised CM metrics (eval_openset_mc_norm.py; NOT under eval/)
+└── openset_mc_eval_norm_per_class.csv
 ```
 
 ---
@@ -638,15 +650,21 @@ results/
 | `timm` | Swin-B backbone |
 | `transformers` | DINOv2 backbone |
 | `albumentations` | Image augmentation |
-| `libmr` | Weibull EVT (vendored) |
+| `libmr` | Weibull EVT (vendored, `libMR/`) |
 | `rembg` | Background removal |
+| `easydict` | `EasyDict` config object used throughout `configs/wing_config.py` and stubbed in the inference scripts |
 | `scikit-image` | CLAHE, image processing |
 | `scikit-learn` | Metrics (ROC, PR, F1) |
 | `matplotlib` | Plots |
 | `pillow` | Image I/O |
 | `pandas` | Data management |
 | `opencv-python` | Image loading |
-| `open_clip` | CLIP model (optional) |
+| `torchmetrics` | `MulticlassF1Score` in `dinov2_pl.py` / `xception_pl_old.py` / `swin_b_pl.py` — required at import time by `predict_all.py` / `openmax_score_all.py` |
+| `scipy` | `scipy.spatial.distance` in `src/openmax/openmax_utils.py` (eucos distance) |
+| `tqdm` | Progress bars in `predict_all.py` / `openmax_score_all.py` |
+| `open_clip` | CLIP model (optional, `hca_clip.py` only) |
+
+> **`requirements.txt` gap**: `torchmetrics`, `scipy`, and `tqdm` are directly imported by modules the inference pipeline loads, but none of the three are pinned in `requirements.txt` (checked 2026-08-26). They're likely pulled in transitively by `pytorch-lightning`/`scikit-learn`, so `pip install -r requirements.txt` usually still works, but don't rely on that — install them explicitly if you hit an `ImportError`.
 
 ### Environment Setup
 
@@ -661,6 +679,7 @@ pip install pytorch-lightning timm transformers
 
 # Data & image processing
 pip install pandas numpy matplotlib scikit-learn scikit-image pillow opencv-python
+pip install torchmetrics scipy tqdm easydict
 
 # Augmentation
 pip install albumentations
@@ -677,20 +696,25 @@ cd ..
 pip install jupyter ipykernel
 ```
 
+Or simply: `pip install -r requirements.txt && pip install -e libMR/` — then separately `pip install torchmetrics scipy tqdm` if you hit an `ImportError` (see the gap noted above).
+
 ### Running Inference
 
 ```bash
-# Closed-set + OpenMax + Evaluation (full pipeline)
-python predict_all.py
-python openmax_score_all.py
-python eval_openset.py
-python eval_openset_mc.py
-python eval_summary.py
-python plot_openset_cm.py
+# Closed-set + OpenMax + Evaluation (full pipeline, from repo root)
+python scripts/inference/predict_all.py
+python scripts/inference/openmax_score_all.py
+python scripts/eval/eval_openset.py
+python scripts/eval/eval_msp_baseline.py
+python scripts/eval/eval_openset_mc.py
+python scripts/eval/eval_openset_mc_norm.py
+python scripts/eval/openset_per_genus.py
+python scripts/eval/eval_summary.py
+python scripts/eval/plot_openset_cm.py
 ```
 
 ### Optional Packages
 
-- `timm` — required for Swin-B inference (skipped if missing)
-- `scikit-image` — required for CLAHE preprocessing (falls back to PIL equalization)
-- `open_clip` — only needed for CLIP model
+- `timm` — required for Swin-B inference (skipped with a warning if missing)
+- `scikit-image` — required for CLAHE preprocessing (falls back to PIL global equalization)
+- `open_clip` — only needed for the CLIP model

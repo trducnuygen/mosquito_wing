@@ -18,7 +18,7 @@ metadata:
 ## Top-Level Layout
 
 ```
-mosquito_wing-main/
+mosquito_wing/
   configs/
     wing_config.py            # Central EasyDict config (model, hyperparams, data paths)
 
@@ -27,7 +27,24 @@ mosquito_wing-main/
     openmax/                  # Open-set recognition (OpenMax + Weibull EVT)
     utils/                    # Data loading, augmentation, losses, plotting
 
+  scripts/                    # Runnable, argparse-driven scripts (run from repo root)
+    inference/
+      predict_all.py          # Step 1: closed-set inference (all models/folds)
+      openmax_score_all.py    # Step 2: Weibull fit + OpenMax scoring
+      bg_rmv.py                # Background removal (rembg, TIFF→PNG)
+    eval/
+      common.py                # Shared path constants, split-merge, metrics, printing
+      eval_openset.py          # OpenMax eval: rank / hardcoded / oracle
+      eval_msp_baseline.py     # Max-Softmax-Probability baseline
+      eval_openset_mc.py       # Multi-class CM metrics + per-model concat CMs
+      eval_openset_mc_norm.py  # Row-normalised CM metrics
+      eval_summary.py          # Unified summary across all regimes
+      openset_per_genus.py     # Per-genus unknown-detection breakdown
+      plot_openset_cm.py       # Confusion matrix figures
+    tuning/                    # OpenMax hyperparameter tuning scratch scripts
+
   mosquito/
+    wings_AllFolds.csv        # Legacy copy of the master dataset CSV
     wing/                     # Raw image dataset (PNG, transparent BG)
       Culicidae/              # Organised by genus → species
         aedes/…               # 20+ aedes species
@@ -39,7 +56,10 @@ mosquito_wing-main/
         mansonia/…            # 2 species
         toxorhynchites/…      # 1 species
         uranotaenia/…         # 1 species
-    wing.zip                  # Archive of same
+
+  data/
+    wings_AllFolds.csv        # Master dataset CSV (current source used by scripts)
+    africa.csv / asia.csv / europe.csv  # Regional subsets
 
   checkpoints/                # Saved model weights (5 folds × 4 architectures)
     dinov2_no-frozen_CLS-GAP_wing_fold{0-4}/  # DINOv2 .ckpt files
@@ -47,22 +67,35 @@ mosquito_wing-main/
     swin_b_wing_fold{0-4}/                    # Swin-B .ckpt files
     xception_wing_fold{0-4}/                  # Xception .ckpt files
 
-  libMR/                      # libMR C++/Python library (Weibull EVT, vendored)
-  
-  wings_AllFolds.csv          # Master dataset CSV (Id, Split, Species, Species_Name, Genus…)
-  bg_rmv.py                   # Batch background removal script (rembg, TIFF→PNG)
+  weibull_models/             # Cached Weibull models (.pkl), one per model/fold/hyperparam key
 
-  *.ipynb                     # Experiment notebooks:
+  results/                    # All inference & evaluation outputs
+    <model>/fold{0-4}/         # predictions.csv, openmax_scores.csv, cm_*.csv
+    figure/                    # Confusion matrix figures
+    eval/                      # Aggregate evaluation CSVs
+
+  libMR/                      # libMR C++/Python library (Weibull EVT, vendored)
+
+  notebooks/                  # Experiment notebooks
     xception_wing.ipynb       # Xception training/eval
     swin_wing.ipynb           # Swin-B training/eval
     dino_wing.ipynb           # DINOv2 training/eval
     efficientNet_wing.ipynb   # EfficientNet training/eval
-    tune_openmax.ipynb        # OpenMax threshold tuning & evaluation
+    tune_openmax.ipynb        # OpenMax hyperparameter/threshold tuning
     Visualization_Xception.ipynb  # Grad-CAM / feature visualization
 
-  changelog.txt               # Per-run experiment log
-  project_structure.md        # This file
+  docs/
+    REPO_GUIDE.md             # Full technical reference
+    RUN_EXPERIMENTS.md        # Quick-start pipeline guide
+    SESSION_NOTES.md          # Working notes from a past pairing session
+    project_structure.md      # This file
+    changelog.txt             # Per-run experiment log
+
+  requirements.txt
+  README.md
 ```
+
+See [`REPO_GUIDE.md`](REPO_GUIDE.md) for the fully detailed layout, script reference, and evaluation-pipeline documentation — this file is a condensed summary.
 
 ---
 
@@ -98,7 +131,7 @@ Custom Xception architecture (DeepLab-lineage). Used as the baseline closed-set 
 3-channel variant of Xception (minor architecture tweak).
 
 ### `xception_pl_old.py`
-Legacy version kept for reference.
+Legacy version — still the one actually imported by `scripts/inference/predict_all.py` and `openmax_score_all.py` for checkpoint loading.
 
 ### `swin_b_pl.py` — `SWINLightningModule`
 - Backbone: `swin_base_patch4_window7_224` via `timm.create_model`
@@ -227,20 +260,29 @@ See original libMR documentation for build instructions (`pip install .` from `l
 
 ## Dataset
 
-**`wings_AllFolds.csv`** — 9.1 MB master CSV. Columns include:
-- `Id` — relative image path (prefixed by `config.data_path`)
-- `Split` — `Train` / `Valid` / `Test` / `ExtendedTest`
+**`data/wings_AllFolds.csv`** (also duplicated at `mosquito/wings_AllFolds.csv`) — master CSV. Columns include:
+- `Id` — relative image path (prefixed by `mosquito/wing` at inference time)
+- `Split` — `train` / `val` / `test` / `tune` / `unknown_test` / `unknown_tune` (eval scripts merge `tune`→`test` and `unknown_tune`→`unknown_test`)
 - `Species` — integer class label
 - `Species_Name` — string species name (genus + species)
-- `Genus` — integer genus label (optional multi-task target)
+- `Genus_Name` — string genus label (used for per-genus breakdowns)
+- `Fold` — fold assignment (0–4) for 5-fold CV
 
 Image data lives in `mosquito/wing/Culicidae/<genus>/<species>/`.
 
 ---
 
-## bg_rmv.py
+## scripts/inference/bg_rmv.py
 
 Standalone script: walks `data/Culicidae_orig/`, applies `rembg.remove` to all `.tiff`/`.tif` files, saves PNG with transparent background to `data/Culicidae/` preserving directory structure.
+
+## scripts/inference/predict_all.py & openmax_score_all.py
+
+Argparse-driven closed-set inference and OpenMax scoring for all models/folds — run from the repo root. See [`REPO_GUIDE.md`](REPO_GUIDE.md) §8 for the full pipeline and output formats.
+
+## scripts/eval/
+
+Evaluation scripts operating on `predictions.csv` / `openmax_scores.csv`: rank/hardcoded/oracle OpenMax metrics, an MSP baseline, multi-class confusion-matrix metrics (raw and row-normalised), per-genus breakdowns, a unified summary table, and confusion-matrix figures. See [`REPO_GUIDE.md`](REPO_GUIDE.md) §9–§10 for details on each script.
 
 ---
 
@@ -248,11 +290,11 @@ Standalone script: walks `data/Culicidae_orig/`, applies `rembg.remove` to all `
 
 5-fold cross-validation, 4 architectures:
 
-| Architecture | Format | Naming |
-|---|---|---|
-| DINOv2 | `.ckpt` (Lightning) | `dinov2-{epoch}-{val_f1}.ckpt` |
-| Xception | `.ckpt` (Lightning) | `xception_wing_fold{n}/` |
-| Swin-B | `.ckpt` (Lightning) | `swin_b_wing_fold{n}/` |
-| EfficientNet | `.pth` (raw state dict) | `cnn_weight_fold{n}.pth` |
+| Architecture | Format | Folder | Checkpoint filename |
+|---|---|---|---|
+| DINOv2 | `.ckpt` (Lightning) | `dinov2_no-frozen_CLS-GAP_wing_fold{n}/` | `dinov2-{epoch}-{val_f1}.ckpt` |
+| Xception | `.ckpt` (Lightning) | `xception_wing_fold{n}/` | `xception-{epoch}-{val_f1}.ckpt` |
+| Swin-B | `.ckpt` (Lightning) | `swin_b_wing_fold{n}/` | `swin_b-{epoch}-{val_f1}.ckpt` |
+| EfficientNet | `.pth` (raw state dict) | `efficient/` | `cnn_weight_fold{n}.pth` |
 
 Best reported val F1 (DINOv2, fold3): **0.9671**

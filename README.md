@@ -1,6 +1,6 @@
 # Mosquito Wing Species Classification — Open-Set Recognition
 
-Fine-grained classification of mosquito wing images (~100+ Culicidae species) with **open-set recognition** via OpenMax + Weibull EVT, supporting the manuscript at `draft/plos_wings.tex`.
+Fine-grained classification of mosquito wing images (~100+ Culicidae species) with **open-set recognition** via OpenMax + Weibull EVT.
 
 ## Quick Start
 
@@ -36,11 +36,12 @@ python scripts/eval/eval_summary.py
 | EfficientNet | `efficientnet_b0` (1-channel) | 192×384 | ~0.970 |
 | DINOv2 | `facebook/dinov2-base` | 224×224 | 0.9671 |
 | Xception | Custom depthwise-separable | 299×299 | ~0.961 |
-| Swin-B | `swin_base_patch4_window7_224` | 224×224 | ~0.959 |
+| Swin-B | `swin_base_patch4_window7_224` | 224×224 | ~0.966 |
 
 ## Requirements
 
 ```bash
 pip install -r requirements.txt
 pip install -e libMR/
+pip install torchmetrics scipy tqdm  # not pinned in requirements.txt, but required at import time
 ```

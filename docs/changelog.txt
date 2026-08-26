@@ -184,3 +184,14 @@ Log 21/4/26
 
 Log 28/4/26
 - computing concatenated cm across folds by just... summing them. And then normalize.
+
+Log 26/8/2026
+- Repo reorganized: eval/inference scripts moved under scripts/{eval,inference}/,
+  generated CSVs/figures moved under results/{eval,figure}/, notebooks moved to
+  notebooks/, changelog moved to docs/. Removed stale __pycache__ and old cm_figs/.
+- Docs refreshed against current source (docs/REPO_GUIDE.md, RUN_EXPERIMENTS.md,
+  project_structure.md): removed the retired 'tune' eval mode (thresholds are
+  now hardcoded or oracle-searched directly on the merged test split), documented
+  eval_msp_baseline.py (MSP baseline) and the OSCR curve in eval_openset.py,
+  and corrected output-path mismatches (e.g. eval_openset_mc_norm.py writes to
+  results/, not results/eval/).

@@ -5,7 +5,7 @@ Quick-start guide for running the complete open-set species classification pipel
 ## Directory Layout
 
 ```
-code/
+mosquito_wing/
 ├── data/                          # All data files
 │   └── wings_AllFolds.csv         # Master dataset CSV
 │
@@ -50,7 +50,8 @@ code/
 ├── docs/                          # Reference documentation
 │   ├── REPO_GUIDE.md              # Full technical reference
 │   ├── RUN_EXPERIMENTS.md         # This file
-│   └── AGENTS.md                  # Coding-agent instructions
+│   ├── SESSION_NOTES.md           # Working notes from a past pairing session
+│   └── project_structure.md       # Condensed structure summary
 │
 ├── requirements.txt
 └── README.md
@@ -76,6 +77,7 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
 # Core dependencies
 pip install pytorch-lightning timm transformers
 pip install pandas numpy matplotlib scikit-learn scikit-image pillow opencv-python
+pip install torchmetrics scipy tqdm easydict
 pip install albumentations rembg
 
 # Vendored Weibull EVT library
@@ -110,13 +112,16 @@ cd libMR && pip install -e . && cd ..
 │  STEP 3 — Evaluation                                        │
 │                                                             │
 │  python scripts/eval/eval_openset.py                        │
-│  → results/eval/openset_eval.csv                            │
+│  → results/eval/openset_eval.csv (rank/hardcoded/oracle)    │
 │                                                             │
 │  python scripts/eval/eval_msp_baseline.py                   │
 │  → results/eval/msp_eval.csv                                │
 │                                                             │
 │  python scripts/eval/eval_openset_mc.py                     │
 │  → results/eval/openset_mc_eval.csv                         │
+│                                                             │
+│  python scripts/eval/eval_openset_mc_norm.py                │
+│  → results/openset_mc_eval_norm.csv                         │
 │                                                             │
 │  python scripts/eval/openset_per_genus.py                   │
 │  → results/eval/openset_per_genus.csv                       │
@@ -125,13 +130,13 @@ cd libMR && pip install -e . && cd ..
 │  → results/eval/eval_summary.csv                            │
 │                                                             │
 │  python scripts/eval/plot_openset_cm.py                     │
-│  → results/figures/*.png                                    │
+│  → results/figure/*.png                                     │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ## Quick Start — Full Pipeline
 
-All scripts are run from the **repo root** (`code/`).
+All scripts are run from the **repo root** (`mosquito_wing/`).
 
 > **Environment:** conda with the `vision` environment is in WSL. Use `conda run -n vision python <script>` from WSL, or activate first with `conda activate vision`. Scripts using only `csv` + `numpy` (like `openset_per_genus.py`) can also run from Windows PowerShell with a standard Python install.
 
@@ -187,13 +192,13 @@ After running the full pipeline, the most important output files are:
 | `results/eval/msp_eval.csv` | MSP baseline AUROC/AUPR + oracle per fold |
 | `results/eval/eval_summary.csv` | Unified: closed-set + novelty + open-set (mean ± std) |
 | `results/eval/openset_per_genus.csv` | Per-genus unknown detection F1/precision/recall |
-| `results/figures/*_raw.png` | Confusion matrix figures |
+| `results/figure/*_raw.png` | Confusion matrix figures |
 
 ## Data Split Notes
 
-- **Master CSV:** `data/wings_AllFolds.csv` retains the original 6-split labels (`train`, `val`, `test`, `tune`, `unknown_test`, `unknown_tune`) for traceability.
-- **Merge at evaluation time:** `tune` → `test`, `unknown_tune` → `unknown_test` (effective test: 13,882 known + 5,020 unknown, ~2.8:1 ratio).
-- **5-fold CV:** Folds 0–4, balanced. Unknown specimens are the same 731 across all folds (not independent CV draws).
+- **Master CSV:** `data/wings_AllFolds.csv` retains the original 6-split labels (`train`, `val`, `test`, `tune`, `unknown_test`, `unknown_tune`) for traceability. 14,886 unique specimens total, each appearing once per fold (74,430 rows = 14,886 × 5 folds).
+- **Merge at evaluation time:** `tune` → `test`, `unknown_tune` → `unknown_test`. Summed across all 5 folds: 13,882 known + 5,020 unknown (~2.8:1 ratio); per single fold: ~2,750–2,840 known + 1,004 unknown.
+- **5-fold CV:** Folds 0–4. Unknown specimens are the same **1,004** across every fold (not independent CV draws) — verified directly against `data/wings_AllFolds.csv`.
 - **Known:Unknown species:** Clean separation (0 species overlap).
 
 See `docs/REPO_GUIDE.md` §4 for full data documentation.
@@ -215,14 +220,14 @@ See `docs/REPO_GUIDE.md` §4 for full data documentation.
 | `scripts/eval/eval_openset.py` | `openmax_scores.csv` | `results/eval/openset_eval.csv` | `--models`, `--folds`, `--modes` |
 | `scripts/eval/eval_msp_baseline.py` | `predictions.csv` | `results/eval/msp_eval.csv` | `--models`, `--folds`, `--modes` |
 | `scripts/eval/eval_openset_mc.py` | Per-fold CMs | `results/eval/openset_mc_eval.csv` | `--models`, `--folds`, `--mode` |
-| `scripts/eval/eval_openset_mc_norm.py` | Per-fold CMs | `results/eval/openset_mc_eval_norm.csv` | `--models`, `--folds` |
+| `scripts/eval/eval_openset_mc_norm.py` | Per-fold CMs | `results/openset_mc_eval_norm.csv` (note: not under `eval/`) | `--models`, `--folds`, `--modes` |
 | `scripts/eval/eval_summary.py` | All eval CSVs | `results/eval/eval_summary.csv` | `--models` |
 | `scripts/eval/openset_per_genus.py` | `openmax_scores.csv` + master CSV | `results/eval/openset_per_genus.csv` | `--models`, `--mode` |
-| `scripts/eval/plot_openset_cm.py` | Concat CMs | `results/figures/*.png` | `--models`, `--mode` |
+| `scripts/eval/plot_openset_cm.py` | `predictions.csv` + concat CMs | `results/figure/*.png` | `--models`, `--modes`, `--eval-types`, `--fmt` |
 
 ## Common Issues
 
-1. **"No module named 'src'"** — Run scripts from the repo root (`code/`), not from within `scripts/`.
+1. **"No module named 'src'"** — Run scripts from the repo root (`mosquito_wing/`), not from within `scripts/`.
 2. **`libmr` import fails** — Run `pip install -e libMR/` from the repo root.
 3. **Missing `timm`** — Only needed for Swin-B inference. The script will skip Swin with a warning.
 4. **Out of memory** — Reduce `--batch` size: `python scripts/inference/predict_all.py --batch 16`
