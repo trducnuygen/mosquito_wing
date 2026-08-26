@@ -40,8 +40,10 @@ python scripts/eval/eval_summary.py
 
 ## Requirements
 
+`requirements.txt` is a full pip-freeze lock (CUDA 13.0) that installs everything, including the vendored `libMR` package:
+
 ```bash
 pip install -r requirements.txt
-pip install -e libMR/
-pip install torchmetrics scipy tqdm  # not pinned in requirements.txt, but required at import time
 ```
+
+Assumes CUDA 13.0 (see the `--extra-index-url` at the top of the file) — on a different CUDA version or CPU-only, see the manual install in [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md#12-dependencies--environment) instead.

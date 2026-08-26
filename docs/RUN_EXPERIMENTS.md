@@ -41,10 +41,10 @@ mosquito_wing/
 │
 ├── checkpoints/                   # Trained model weights
 ├── weibull_models/                # Cached Weibull EVT parameters
-├── libMR/                         # Vendored Weibull library
+├── libMR/                         # Vendored Weibull library (tracked in git, installed via `-e ./libMR`)
 ├── results/                       # All outputs (auto-created)
 │   ├── eval/                      # Aggregate evaluation CSVs
-│   ├── figures/                   # Confusion matrix plots
+│   ├── figure/                    # Confusion matrix plots
 │   └── <model>/fold<n>/          # Per-fold predictions + scores + CMs
 │
 ├── docs/                          # Reference documentation
@@ -53,7 +53,8 @@ mosquito_wing/
 │   ├── SESSION_NOTES.md           # Working notes from a past pairing session
 │   └── project_structure.md       # Condensed structure summary
 │
-├── requirements.txt
+├── requirements.txt                # Full pip-freeze lock (CUDA 13.0); includes `-e ./libMR`
+├── environment.yml                 # Matching `conda env export` snapshot (Linux/WSL)
 └── README.md
 ```
 
@@ -62,26 +63,35 @@ mosquito_wing/
 ### Prerequisites
 
 - Python 3.10+
-- [libMR](libMR/) (vendored — see below)
+- [libMR](libMR/) (vendored, tracked in git — installed automatically via `requirements.txt`)
 
 ### Install
+
+**Fast path** — `requirements.txt` is a full pip-freeze lock that installs everything, including `libMR`, in one command. It assumes **CUDA 13.0** (see the `--extra-index-url` at the top of the file):
+
+```bash
+conda create -n vision python=3.10
+conda activate vision
+pip install -r requirements.txt
+```
+
+**Manual path** — for a different CUDA version, CPU-only, or non-Linux setup:
 
 ```bash
 # Create conda environment
 conda create -n vision python=3.10
 conda activate vision
 
-# PyTorch (adjust CUDA version as needed)
+# PyTorch (pick the CUDA/CPU wheel index that matches your machine)
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
 
 # Core dependencies
-pip install pytorch-lightning timm transformers
-pip install pandas numpy matplotlib scikit-learn scikit-image pillow opencv-python
-pip install torchmetrics scipy tqdm easydict
+pip install pytorch-lightning timm transformers torchmetrics
+pip install pandas numpy matplotlib scikit-learn scikit-image pillow opencv-python scipy tqdm easydict
 pip install albumentations rembg
 
 # Vendored Weibull EVT library
-cd libMR && pip install -e . && cd ..
+pip install -e libMR/
 ```
 
 ## Pipeline Overview

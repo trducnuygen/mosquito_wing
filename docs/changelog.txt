@@ -195,3 +195,12 @@ Log 26/8/2026
   eval_msp_baseline.py (MSP baseline) and the OSCR curve in eval_openset.py,
   and corrected output-path mismatches (e.g. eval_openset_mc_norm.py writes to
   results/, not results/eval/).
+- libMR/ un-ignored and tracked directly in git (no more separate clone step).
+  requirements.txt replaced with a full pip-freeze lock (CUDA 13.0), adding
+  torchmetrics/scipy/tqdm/easydict, which were previously required at import
+  time but unpinned. Fixed a checked-in absolute local path in that lock
+  (libmr @ file:///mnt/d/.../wings-repo/mosquito_wing-main/libMR, from another
+  machine/clone) to a portable relative editable install (-e ./libMR). Added
+  environment.yml as a matching conda env export. Docs updated to match: single
+  `pip install -r requirements.txt` now installs everything including libMR;
+  kept the old manual/flexible install path for non-CUDA-13 setups.

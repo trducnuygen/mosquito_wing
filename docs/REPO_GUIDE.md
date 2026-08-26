@@ -106,7 +106,7 @@ mosquito_wing/
 │   ├── eval/                      # Aggregate evaluation CSVs (see §9, §11)
 │   └── ...
 │
-├── libMR/                         # Vendored libMR C++/Cython (Weibull EVT)
+├── libMR/                         # Vendored libMR C++/Cython (Weibull EVT); tracked in git, installed via `-e ./libMR`
 │
 ├── notebooks/                     # Experiment notebooks
 │   ├── xception_wing.ipynb        # Xception training/eval
@@ -123,7 +123,8 @@ mosquito_wing/
 │   ├── project_structure.md       # Condensed structure summary
 │   └── changelog.txt              # Per-run experiment log
 │
-├── requirements.txt
+├── requirements.txt                # Full pip-freeze lock (CUDA 13.0); includes `-e ./libMR`
+├── environment.yml                 # Matching `conda env export` snapshot (Linux/WSL)
 └── README.md
 ```
 
@@ -650,7 +651,7 @@ results/
 | `timm` | Swin-B backbone |
 | `transformers` | DINOv2 backbone |
 | `albumentations` | Image augmentation |
-| `libmr` | Weibull EVT (vendored, `libMR/`) |
+| `libmr` | Weibull EVT (vendored, `libMR/`, tracked in git — installed via `-e ./libMR`) |
 | `rembg` | Background removal |
 | `easydict` | `EasyDict` config object used throughout `configs/wing_config.py` and stubbed in the inference scripts |
 | `scikit-image` | CLAHE, image processing |
@@ -664,22 +665,35 @@ results/
 | `tqdm` | Progress bars in `predict_all.py` / `openmax_score_all.py` |
 | `open_clip` | CLIP model (optional, `hca_clip.py` only) |
 
-> **`requirements.txt` gap**: `torchmetrics`, `scipy`, and `tqdm` are directly imported by modules the inference pipeline loads, but none of the three are pinned in `requirements.txt` (checked 2026-08-26). They're likely pulled in transitively by `pytorch-lightning`/`scikit-learn`, so `pip install -r requirements.txt` usually still works, but don't rely on that — install them explicitly if you hit an `ImportError`.
-
 ### Environment Setup
+
+Two ways to reproduce an environment, in order of preference:
+
+**1. Exact pin (`requirements.txt`)** — a full `pip freeze` lock (136 packages) from a working Linux/WSL setup, checked in as-is. Installs everything in one command, including the vendored `libMR`/`libmr` package via a relative editable install (`-e ./libMR`):
+
+```bash
+conda create -n vision python=3.10
+conda activate vision
+pip install -r requirements.txt
+```
+
+> **CUDA pin**: `requirements.txt` starts with `--extra-index-url https://download.pytorch.org/whl/cu130` and pins `torch==2.12.0+cu130` / `torchvision==0.27.0+cu130` — it assumes **CUDA 13.0**. On a different CUDA version (or CPU-only), edit that index URL and the `torch`/`torchvision` lines, or use the manual install below instead.
+>
+> **`environment.yml`** is the equivalent `conda env export` snapshot from the same machine (Python 3.14, linux-64 conda builds) — useful as a reference for the full conda+pip closure, but not portable across OSes as-is.
+
+**2. Manual / flexible install** — for a non-CUDA-13, non-Linux, or otherwise custom setup, install by purpose instead of exact pin:
 
 ```bash
 # Conda environment
 conda create -n vision python=3.10
 conda activate vision
 
-# Core ML stack
+# Core ML stack (pick the CUDA/CPU wheel index that matches your machine)
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-pip install pytorch-lightning timm transformers
+pip install pytorch-lightning timm transformers torchmetrics
 
 # Data & image processing
-pip install pandas numpy matplotlib scikit-learn scikit-image pillow opencv-python
-pip install torchmetrics scipy tqdm easydict
+pip install pandas numpy matplotlib scikit-learn scikit-image pillow opencv-python scipy tqdm easydict
 
 # Augmentation
 pip install albumentations
@@ -688,15 +702,11 @@ pip install albumentations
 pip install rembg
 
 # Weibull EVT (build from vendored source)
-cd libMR
-pip install -e .
-cd ..
+pip install -e libMR/
 
 # Notebooks
 pip install jupyter ipykernel
 ```
-
-Or simply: `pip install -r requirements.txt && pip install -e libMR/` — then separately `pip install torchmetrics scipy tqdm` if you hit an `ImportError` (see the gap noted above).
 
 ### Running Inference
 

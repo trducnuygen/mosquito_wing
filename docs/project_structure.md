@@ -74,7 +74,7 @@ mosquito_wing/
     figure/                    # Confusion matrix figures
     eval/                      # Aggregate evaluation CSVs
 
-  libMR/                      # libMR C++/Python library (Weibull EVT, vendored)
+  libMR/                      # libMR C++/Python library (Weibull EVT, vendored, tracked in git)
 
   notebooks/                  # Experiment notebooks
     xception_wing.ipynb       # Xception training/eval
@@ -91,7 +91,8 @@ mosquito_wing/
     project_structure.md      # This file
     changelog.txt             # Per-run experiment log
 
-  requirements.txt
+  requirements.txt            # Full pip-freeze lock (CUDA 13.0); includes `-e ./libMR`
+  environment.yml             # Matching `conda env export` snapshot (Linux/WSL)
   README.md
 ```
 
@@ -254,7 +255,7 @@ C++/Cython library for Weibull-based MetaRecognition (open-set scoring). Used ex
 
 Key API: `libmr.MR().fit_high(tail_data, n)` → fitted Weibull; `.w_score(x)` → probability sample is an inlier.
 
-See original libMR documentation for build instructions (`pip install .` from `libMR/`).
+Tracked directly in this repo (not a submodule). Installed automatically by `pip install -r requirements.txt` (which includes `-e ./libMR`), or manually via `pip install -e libMR/`.
 
 ---
 
