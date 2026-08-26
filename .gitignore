@@ -7,7 +7,6 @@ wing/
 lightning_logs/
 checkpoints/
 weibull_models/
-libMR/
 
 # Ignore temporary or cache files
 __pycache__/
