@@ -5,8 +5,6 @@ import matplotlib.pyplot as plt
 from sklearn.preprocessing import label_binarize
 from sklearn.metrics import roc_curve, roc_auc_score, precision_recall_curve, average_precision_score
 
-N_CLASS = 4 # no mosquito
-
 def compute_mean_vector(feature):
     return np.mean(feature, axis=0)
 
@@ -36,29 +34,32 @@ def compute_distance_dict(mean_feature, feature):
 
 
 def get_openmax_predict_int(openmax, threshold):
+    # Last element of the openmax vector is the unknown class probability.
+    n_class = len(openmax) - 1
     max_idx = np.argmax(openmax)
-    if (max_idx == N_CLASS) or (openmax[N_CLASS] >= threshold):
-        return N_CLASS
+    if (max_idx == n_class) or (openmax[n_class] >= threshold):
+        return n_class
     else:
         return max_idx
 
 
 def get_openmax_predict_bin(openmax, threshold):
+    n_class = len(openmax) - 1
     max_idx = np.argmax(openmax)
-    if (max_idx == N_CLASS) or (openmax[N_CLASS] >= threshold):
+    if (max_idx == n_class) or (openmax[n_class] >= threshold):
         return 1
     else:
         return 0
 
 
-def get_int_labels(labels):
-    labels = np.where(labels > N_CLASS - 1, N_CLASS, labels)
+def get_int_labels(labels, n_class):
+    labels = np.where(labels > n_class - 1, n_class, labels)
     return labels
 
 
-def get_bin_labels(labels):
-    # unk = 1, k=0
-    labels = np.where(labels > N_CLASS - 1, 1, 0)
+def get_bin_labels(labels, n_class):
+    # unk = 1, known = 0
+    labels = np.where(labels > n_class - 1, 1, 0)
     return labels
 
 
@@ -119,12 +120,12 @@ def extract_labels(dataloader):
     all_labels = np.concatenate(labels_list)
     return all_labels
 
-def extract_labels_bin(dataloader):
+def extract_labels_bin(dataloader, n_class):
     labels_list = []
-    
+
     for _, labels in dataloader:
-        bin_labels = get_bin_labels(labels.numpy())
+        bin_labels = get_bin_labels(labels.numpy(), n_class)
         labels_list.append(bin_labels)
-    
+
     all_labels = np.concatenate(labels_list)
     return all_labels

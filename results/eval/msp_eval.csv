@@ -1,0 +1,2 @@
+model,fold,n_known,n_unknown,ratio_k_uk,auroc,aupr
+dinov2,0,2837,1004,2.8:1,0.7488603920588356,0.629475322767745

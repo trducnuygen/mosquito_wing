@@ -31,8 +31,8 @@ class OpenMaxClassifier:
             self.net = SWINLightningModule.load_from_checkpoint(
                 model_path, map_location=torch.device(device), config=config
             ).eval()
-            
-        self.dev = torch.device('cuda:0')
+
+        self.dev = torch.device(device)
         self.fold = fold
         self.n_class = n_class
         self.alpha_rank = alpha_rank
@@ -69,7 +69,7 @@ class OpenMaxClassifier:
         prob_u = np.asarray(prob_u)
         y_true = np.asarray(y_true)
         print(np.unique(y_true))
-        y_true_bin = get_bin_labels(y_true)
+        y_true_bin = get_bin_labels(y_true, self.n_class)
         print(y_true_bin)
         # for ROC curve
         roc = compute_roc(y_true_bin, prob_u)
@@ -325,8 +325,8 @@ class OpenMaxModel:
         '''
 
         self.net = model
-            
-        self.dev = torch.device('cuda:0')
+
+        self.dev = torch.device(device)
         self.fold = fold
         self.n_class = n_class
         self.alpha_rank = alpha_rank
@@ -363,7 +363,7 @@ class OpenMaxModel:
         prob_u = np.asarray(prob_u)
         y_true = np.asarray(y_true)
         print(np.unique(y_true))
-        y_true_bin = get_bin_labels(y_true)
+        y_true_bin = get_bin_labels(y_true, self.n_class)
         print(y_true_bin)
         # for ROC curve
         roc = compute_roc(y_true_bin, prob_u)

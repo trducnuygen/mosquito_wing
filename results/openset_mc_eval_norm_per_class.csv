@@ -1,0 +1,49 @@
+model,fold,mode,class,precision,recall,f1,support
+dinov2,0,hardcoded,aedes_aegypti,0.9808,0.9751,0.9779,522
+dinov2,0,hardcoded,aedes_albopictus,0.9773,0.9395,0.958,248
+dinov2,0,hardcoded,aedes_annulipes-group,0.9904,0.8676,0.925,68
+dinov2,0,hardcoded,aedes_cataphylla,0.9858,1.0,0.9929,31
+dinov2,0,hardcoded,aedes_cinereus-geminus-pair,0.9673,0.9722,0.9698,72
+dinov2,0,hardcoded,aedes_communis-punctor-pair,0.945,0.9328,0.9388,119
+dinov2,0,hardcoded,aedes_japonicus,0.9592,0.9609,0.9601,230
+dinov2,0,hardcoded,aedes_koreicus,0.9615,0.9439,0.9526,196
+dinov2,0,hardcoded,aedes_rusticus,1.0,1.0,1.0,46
+dinov2,0,hardcoded,aedes_sticticus,1.0,0.8696,0.9302,46
+dinov2,0,hardcoded,aedes_vexans,0.9499,0.9444,0.9472,90
+dinov2,0,hardcoded,anopheles_claviger-petragnani-pair,0.9853,0.9615,0.9733,26
+dinov2,0,hardcoded,anopheles_maculipennis s.l,0.9317,0.4074,0.5669,27
+dinov2,0,hardcoded,anopheles_messeae,0.8155,0.8312,0.8233,77
+dinov2,0,hardcoded,anopheles_stephensi,0.934,1.0,0.9658,48
+dinov2,0,hardcoded,coquillettidia_richiardii,0.9979,0.95,0.9734,20
+dinov2,0,hardcoded,culex_modestus,1.0,0.9615,0.9804,26
+dinov2,0,hardcoded,culex_pipiens s.l.-torrentium-pair,0.8807,0.9748,0.9254,715
+dinov2,0,hardcoded,culex_quinquefasciatus,0.9983,0.8235,0.9025,34
+dinov2,0,hardcoded,culex_torrentium,0.9937,0.6596,0.7929,47
+dinov2,0,hardcoded,culex_tritaeniorhynchus,0.8523,0.84,0.8461,75
+dinov2,0,hardcoded,culex_vishnui-group,0.9205,0.6087,0.7328,46
+dinov2,0,hardcoded,culiseta_morsitans-fumipennis-pair,1.0,1.0,1.0,28
+dinov2,0,hardcoded,unknown,0.225,0.5976,0.327,1004
+dinov2,0,oracle,aedes_aegypti,0.9897,0.9693,0.9794,522
+dinov2,0,oracle,aedes_albopictus,0.9891,0.9073,0.9464,248
+dinov2,0,oracle,aedes_annulipes-group,0.9897,0.8088,0.8902,68
+dinov2,0,oracle,aedes_cataphylla,0.0,0.0,0.0,31
+dinov2,0,oracle,aedes_cinereus-geminus-pair,0.989,0.8056,0.8879,72
+dinov2,0,oracle,aedes_communis-punctor-pair,0.9484,0.9076,0.9276,119
+dinov2,0,oracle,aedes_japonicus,0.9811,0.9304,0.9551,230
+dinov2,0,oracle,aedes_koreicus,0.9749,0.9235,0.9485,196
+dinov2,0,oracle,aedes_rusticus,1.0,0.8478,0.9176,46
+dinov2,0,oracle,aedes_sticticus,1.0,0.6739,0.8052,46
+dinov2,0,oracle,aedes_vexans,0.975,0.8556,0.9114,90
+dinov2,0,oracle,anopheles_claviger-petragnani-pair,0.9934,0.8077,0.891,26
+dinov2,0,oracle,anopheles_maculipennis s.l,0.9429,0.2963,0.4509,27
+dinov2,0,oracle,anopheles_messeae,0.851,0.8052,0.8275,77
+dinov2,0,oracle,anopheles_stephensi,0.9525,0.9792,0.9657,48
+dinov2,0,oracle,coquillettidia_richiardii,0.9989,0.9,0.9469,20
+dinov2,0,oracle,culex_modestus,1.0,0.2692,0.4242,26
+dinov2,0,oracle,culex_pipiens s.l.-torrentium-pair,0.8969,0.9636,0.929,715
+dinov2,0,oracle,culex_quinquefasciatus,1.0,0.7353,0.8475,34
+dinov2,0,oracle,culex_torrentium,0.9952,0.5745,0.7284,47
+dinov2,0,oracle,culex_tritaeniorhynchus,0.8901,0.7867,0.8352,75
+dinov2,0,oracle,culex_vishnui-group,0.946,0.5652,0.7076,46
+dinov2,0,oracle,culiseta_morsitans-fumipennis-pair,1.0,0.8214,0.902,28
+dinov2,0,oracle,unknown,0.1216,0.761,0.2097,1004

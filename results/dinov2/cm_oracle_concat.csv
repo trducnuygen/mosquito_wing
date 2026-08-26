@@ -1,0 +1,25 @@
+Species_Name,aedes_aegypti,aedes_albopictus,aedes_annulipes-group,aedes_cataphylla,aedes_cinereus-geminus-pair,aedes_communis-punctor-pair,aedes_japonicus,aedes_koreicus,aedes_rusticus,aedes_sticticus,aedes_vexans,anopheles_claviger-petragnani-pair,anopheles_maculipennis s.l,anopheles_messeae,anopheles_stephensi,coquillettidia_richiardii,culex_modestus,culex_pipiens s.l.-torrentium-pair,culex_quinquefasciatus,culex_torrentium,culex_tritaeniorhynchus,culex_vishnui-group,culiseta_morsitans-fumipennis-pair,unknown
+aedes_aegypti,2401,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,84
+aedes_albopictus,8,1111,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,77
+aedes_annulipes-group,0,0,291,0,0,2,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,48
+aedes_cataphylla,0,0,0,80,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,64
+aedes_cinereus-geminus-pair,0,0,0,0,290,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,45
+aedes_communis-punctor-pair,0,0,2,1,0,529,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,45
+aedes_japonicus,5,1,0,0,0,0,1001,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,79
+aedes_koreicus,0,0,0,0,0,0,1,817,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,87
+aedes_rusticus,0,0,1,0,0,0,0,0,209,0,0,0,0,0,0,0,0,0,0,0,0,0,0,19
+aedes_sticticus,0,0,0,0,1,0,0,0,0,167,0,0,0,0,0,0,0,0,0,0,0,0,0,65
+aedes_vexans,0,0,0,0,0,0,0,0,0,0,363,0,0,0,0,0,0,1,0,0,0,0,0,91
+anopheles_claviger-petragnani-pair,0,0,0,0,0,0,0,0,0,0,0,104,0,0,0,0,0,1,0,0,0,0,0,31
+anopheles_maculipennis s.l,0,0,0,0,0,0,0,0,0,0,1,0,51,16,0,0,0,0,0,0,0,0,0,69
+anopheles_messeae,0,0,0,0,0,0,0,0,0,0,0,0,3,325,0,0,0,0,0,0,0,0,0,71
+anopheles_stephensi,0,0,0,0,0,0,0,0,0,0,0,0,0,0,226,0,0,0,0,0,0,0,0,16
+coquillettidia_richiardii,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,85,0,1,0,0,0,0,0,17
+culex_modestus,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,80,3,0,0,0,0,0,62
+culex_pipiens s.l.-torrentium-pair,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,3,3394,1,11,0,0,1,143
+culex_quinquefasciatus,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,121,0,0,0,0,55
+culex_torrentium,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,37,0,120,0,0,0,73
+culex_tritaeniorhynchus,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,315,2,0,66
+culex_vishnui-group,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,4,125,0,76
+culiseta_morsitans-fumipennis-pair,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,146,22
+unknown,12,55,0,0,59,81,90,3,0,1,76,16,83,132,205,3,0,8,0,0,158,115,0,3923

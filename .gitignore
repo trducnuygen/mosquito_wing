@@ -1,17 +1,13 @@
 # Ignore dataset folders
 data/
 data/*
-data_nobg/
-data_nobg/*
-wing/
-wing/*
-lightning_logs/
-lightning_logs/*
-checkpoints/
-checkpoints/*
-weibull_models/
-weibull_models/*
 !data/.gitkeep  # (optional) keep placeholder if needed
+data_nobg/
+wing/
+lightning_logs/
+checkpoints/
+weibull_models/
+libMR/
 
 # Ignore temporary or cache files
 __pycache__/
@@ -22,7 +18,6 @@ mos_dataset_processed.npy
 
 # Ignore logs and checkpoints
 logs/
-checkpoints/
 *.ckpt
 
 # Ignore Jupyter notebook checkpoints
@@ -31,3 +26,6 @@ checkpoints/
 # Ignore environment files
 .env
 .venv/
+
+# Dotfiles and dotfolders (editor/tool configs, caches, etc.)
+.*
