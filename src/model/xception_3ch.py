@@ -200,42 +200,13 @@ class Xception(nn.Module):
 
 
 
-# def xception(pretrained=False,**kwargs):
-#     """
-#     Construct Xception.
-#     """
+def xception(pretrained=False,**kwargs):
+    """
+    Construct Xception.
+    """
 
-#     model = Xception(**kwargs)
-#     if pretrained:
-#         model.load_state_dict(model_zoo.load_url(model_urls['xception']))
-#     return model
+    model = Xception(**kwargs)
+    if pretrained:
+        model.load_state_dict(model_zoo.load_url(model_urls['xception']))
+    return model
 
-# def Xception(num_classes=1000, pretrained=True):
-#     model = timm.create_model('xception', 
-#                               pretrained=pretrained, 
-#                               num_classes=num_classes)
-    
-#     # custom first layer to accept 1 channel
-#     original_conv = model.conv1
-
-#     new_conv = nn.Conv2d(
-#         in_channels=1,
-#         out_channels=original_conv.out_channels,
-#         kernel_size=original_conv.kernel_size,
-#         stride=original_conv.stride,
-#         padding=original_conv.padding,
-#         bias=original_conv.bias is not None
-#     )
-#     # Initialize by averaging RGB weights
-#     with torch.no_grad():
-#         new_conv.weight.copy_(original_conv.weight.mean(dim=1, keepdim=True))
-
-#     model.conv1 = new_conv
-
-#     num_features = model.fc.in_features
-
-#     model.fc = nn.Sequential(
-#         nn.Dropout(p=0.5),
-#         nn.Linear(num_features, num_classes)
-#     )
-#     return model
