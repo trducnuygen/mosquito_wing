@@ -6,10 +6,10 @@ import torch
 import torchvision
 from PIL import Image
 
-def remove_bg_and_rotate(image):
+def remove_bg_and_rotate(image, bg_session):
     # Remove the background (transparent background)
-    # image_rembg = remove(image, bgcolor=(0, 0, 0, -1), session=bg_session)
-    image_rembg = image
+    image_rembg = remove(image, bgcolor=(0, 0, 0, -1), session=bg_session)
+    # image_rembg = image
     mask = np.asarray(image_rembg)[:, :, 3] > 10  # Mask where alpha > 10
 
     # Apply the mask to the image to retain only foreground

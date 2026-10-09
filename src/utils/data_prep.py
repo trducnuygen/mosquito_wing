@@ -11,6 +11,9 @@ from sklearn.utils import compute_sample_weight
 
 from src.utils.imaging import pad_and_resize, pad_and_resize2
 
+IMAGENET_MEAN = [0.485, 0.456, 0.406]
+IMAGENET_STD = [0.229, 0.224, 0.225]
+
 # Data Loading Parameters
 image_height, image_width = 192, 384
 imsize = config.imsize
@@ -69,6 +72,8 @@ class CustomDataset(Dataset):
     def __getitem__(self, idx):
         # Background Removal, Color Augmentation, Greyscale, CLAHE
         impath = self.data_df['Id'].iloc[idx]
+        # if path has "\\" replace with "/"
+        impath = impath.replace("\\", "/")
 
         impath = impath.replace('small_wing', 'Culicidae')
         img = np.asarray(Image.open(impath))
@@ -87,7 +92,7 @@ class CustomDataset(Dataset):
             input = self.color_transforms(image=input.astype('float32'))["image"]
 
         input = self.input_transforms(input)
-        mask = self.input_transforms(mask)
+        # mask = self.input_transforms(mask)
         
         input = self.CLAHE_transform(input)
         # print(input.shape)
@@ -99,7 +104,9 @@ class CustomDataset(Dataset):
 
         if self.geo_transforms is not None:
             input = self.geo_transforms(input)
-
+        # xception-exclusive normalization
+        # input = T.functional.normalize(input, mean=(0.5, 0.5, 0.5), std=(0.5, 0.5, 0.5))
+        
         return input, output
     
 # Define the transformations

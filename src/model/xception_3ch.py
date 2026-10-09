@@ -210,3 +210,11 @@ def xception(pretrained=False,**kwargs):
         model.load_state_dict(model_zoo.load_url(model_urls['xception']))
     return model
 
+def xception2(pretrained=False,**kwargs):
+    """
+    Construct Xception by timm.
+    """
+
+    model = timm.create_model('xception', pretrained=pretrained, **kwargs)
+    return model
+

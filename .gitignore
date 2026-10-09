@@ -12,6 +12,9 @@ checkpoints/*
 weibull_models/
 weibull_models/*
 !data/.gitkeep  # (optional) keep placeholder if needed
+wing.zip
+cm_figs/
+cm_figs/*
 
 # Ignore temporary or cache files
 __pycache__/

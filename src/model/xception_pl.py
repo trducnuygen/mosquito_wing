@@ -3,7 +3,8 @@ import warnings
 import numpy as np
 import torch
 import pytorch_lightning as pl
-from .xception import Xception
+# from .xception import Xception
+from .xception_3ch import xception2 as Xception
 from ..utils.losses import MosLoss
 from ..utils.ranger import Ranger
 
